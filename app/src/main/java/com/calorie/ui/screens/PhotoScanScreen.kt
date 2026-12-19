@@ -72,6 +72,7 @@ import com.calorie.data.FoodDatabase
 import com.calorie.data.FoodItem
 import com.calorie.data.MealType
 import com.calorie.ui.components.AmountDialog
+import com.calorie.ui.components.decorativeEmoji
 import com.calorie.ui.components.formatDecimal
 import com.calorie.util.CalorieCalculator
 import com.calorie.util.FoodGuess
@@ -97,6 +98,7 @@ fun PhotoScanScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var pendingGuess by remember { mutableStateOf<FoodGuess?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
+    var addedCount by rememberSaveable { mutableStateOf(0) }
     var mealTouched by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -175,10 +177,22 @@ fun PhotoScanScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("拍照识别卡路里", fontWeight = FontWeight.SemiBold) },
+                title = {
+                    Text(
+                        text = if (addedCount > 0) "拍照识别（已加 $addedCount 项）" else "拍照识别卡路里",
+                        fontWeight = FontWeight.SemiBold
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
+                    }
+                },
+                actions = {
+                    if (addedCount > 0) {
+                        TextButton(onClick = onBack) {
+                            Text("完成", fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -313,7 +327,7 @@ fun PhotoScanScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text("📷", fontSize = 34.sp)
+                        Text("📷", fontSize = 34.sp, modifier = Modifier.decorativeEmoji())
                         Text(
                             text = "还没有照片",
                             style = MaterialTheme.typography.titleSmall,
@@ -420,7 +434,7 @@ fun PhotoScanScreen(
             onConfirm = { grams ->
                 onAdd(guess.food, grams, meal)
                 pendingGuess = null
-                onBack()
+                addedCount++
             }
         )
     }
@@ -511,7 +525,7 @@ private fun GuessCard(
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
-                Text(food.emoji, fontSize = 22.sp)
+                Text(food.emoji, fontSize = 22.sp, modifier = Modifier.decorativeEmoji())
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {

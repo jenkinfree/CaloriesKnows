@@ -48,6 +48,7 @@ import com.calorie.data.FoodEntry
 import com.calorie.data.FoodItem
 import com.calorie.data.MealType
 import com.calorie.ui.components.PresetButtonRow
+import com.calorie.ui.components.decorativeEmoji
 import com.calorie.ui.components.formatDecimal
 import com.calorie.util.CalorieCalculator
 import com.calorie.util.FoodDetails
@@ -103,7 +104,7 @@ internal fun EditEntryDialog(
                             .background(MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(entry.emoji, fontSize = 24.sp)
+                        Text(entry.emoji, fontSize = 24.sp, modifier = Modifier.decorativeEmoji())
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {

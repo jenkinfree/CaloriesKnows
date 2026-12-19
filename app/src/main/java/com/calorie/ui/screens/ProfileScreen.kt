@@ -32,6 +32,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Remove
@@ -44,6 +46,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -83,12 +86,14 @@ import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import com.calorie.data.ActivityLevel
 import com.calorie.data.FoodEntry
+import com.calorie.data.FoodItem
 import com.calorie.data.Gender
 import com.calorie.data.Goal
 import com.calorie.data.MacroPreset
 import com.calorie.data.ReminderSettings
 import com.calorie.data.UserProfile
 import com.calorie.data.WeightRecord
+import com.calorie.ui.components.decorativeEmoji
 import com.calorie.ui.components.formatDecimal
 import com.calorie.util.CalorieCalculator
 import kotlinx.coroutines.coroutineScope
@@ -107,8 +112,11 @@ fun ProfileScreen(
     weights: List<WeightRecord>,
     reminderSettings: ReminderSettings,
     backupBusy: Boolean,
+    customFoods: List<FoodItem>,
     onUpdateProfile: (UserProfile) -> Unit,
     onUpdateReminders: (ReminderSettings) -> Unit,
+    onUpdateCustomFood: (String, String, String, Int, Float, Float, Float) -> Unit,
+    onDeleteCustomFood: (String) -> Unit,
     onExportBackup: (Uri) -> Unit,
     onImportBackup: (Uri) -> Unit,
     onMessage: (String) -> Unit,
@@ -120,6 +128,7 @@ fun ProfileScreen(
     var showClearAll by remember { mutableStateOf(false) }
     var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
     var timeField by remember { mutableStateOf<ReminderTimeField?>(null) }
+    var editingCustomFood by remember { mutableStateOf<FoodItem?>(null) }
     var customProtein by remember(profile.customProteinPct) {
         mutableStateOf(profile.customProteinPct.toString())
     }
@@ -330,6 +339,90 @@ fun ProfileScreen(
             onCustomCarbsChange = { customCarbs = it },
             onCustomFatChange = { customFat = it }
         )
+
+        SectionCard(
+            title = "自定义食物",
+            subtitle = if (customFoods.isEmpty()) "暂无" else "共 ${customFoods.size} 种",
+            initiallyExpanded = false
+        ) {
+            if (customFoods.isEmpty()) {
+                Text(
+                    text = "还没有自定义食物，可在「添加食物」页点击右下角「自定义食物」创建。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Text(
+                    text = "修改自定义食物的营养数值仅影响之后添加的记录，已记录的历史条目保持不变。",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                customFoods.forEachIndexed { index, food ->
+                    if (index > 0) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = food.emoji,
+                                fontSize = 20.sp,
+                                modifier = Modifier.decorativeEmoji()
+                            )
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = food.name,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${food.kcalPer100g} 千卡/100g · 蛋白 ${formatDecimal(food.proteinPer100g)}g · 碳水 ${formatDecimal(food.carbsPer100g)}g · 脂肪 ${formatDecimal(food.fatPer100g)}g",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        IconButton(
+                            onClick = { editingCustomFood = food },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                Icons.Rounded.Edit,
+                                contentDescription = "编辑 ${food.name}",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        IconButton(
+                            onClick = { onDeleteCustomFood(food.id) },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                Icons.Rounded.DeleteOutline,
+                                contentDescription = "删除 ${food.name}",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
 
         SectionCard(
             title = "提醒设置",
@@ -612,6 +705,18 @@ fun ProfileScreen(
                 }
                 onUpdateReminders(updated)
                 timeField = null
+            }
+        )
+    }
+
+    editingCustomFood?.let { food ->
+        CustomFoodDialog(
+            existingNames = customFoods.map { it.name.trim() }.toSet(),
+            editingFood = food,
+            onDismiss = { editingCustomFood = null },
+            onSave = { name, emoji, kcal, protein, carbs, fat ->
+                onUpdateCustomFood(food.id, name, emoji, kcal, protein, carbs, fat)
+                editingCustomFood = null
             }
         )
     }

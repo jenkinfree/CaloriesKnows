@@ -80,6 +80,16 @@ class CalorieRepository(context: Context) {
         )
     }
 
+    // ---------------- 首次使用引导 ----------------
+
+    /** 尚无已保存的个人资料且未关闭引导时，在今日页提示完善资料 */
+    fun shouldShowProfileOnboarding(): Boolean =
+        !prefs.getBoolean(KEY_ONBOARDING_DISMISSED, false) && !prefs.contains(KEY_PROFILE)
+
+    fun dismissProfileOnboarding() {
+        prefs.edit().putBoolean(KEY_ONBOARDING_DISMISSED, true).apply()
+    }
+
     // ---------------- 饮食记录 ----------------
 
     fun loadEntries(): List<FoodEntry> {
@@ -592,6 +602,7 @@ class CalorieRepository(context: Context) {
         private const val KEY_REMINDERS = "reminders_json"
         private const val KEY_FASTING = "fasting_json"
         private const val KEY_BODY_RECORDS = "body_records_json"
+        private const val KEY_ONBOARDING_DISMISSED = "profile_onboarding_dismissed"
         private const val BACKUP_APP = "calorie_diary"
         private const val BACKUP_VERSION = 1
     }

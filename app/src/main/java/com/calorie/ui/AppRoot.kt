@@ -40,6 +40,7 @@ import com.calorie.util.CalorieCalculator
 import com.calorie.ui.screens.AddFoodScreen
 import com.calorie.ui.screens.PhotoScanScreen
 import com.calorie.ui.screens.ProfileScreen
+import com.calorie.ui.screens.RecentFoodItem
 import com.calorie.ui.screens.StatsScreen
 import com.calorie.ui.screens.TodayScreen
 import kotlinx.coroutines.flow.collectLatest
@@ -67,6 +68,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
     val fasting by viewModel.fasting.collectAsStateWithLifecycle()
     val bodyRecords by viewModel.bodyRecords.collectAsStateWithLifecycle()
     val backupBusy by viewModel.backupBusy.collectAsStateWithLifecycle()
+    val showProfileOnboarding by viewModel.showProfileOnboarding.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(Unit) {
@@ -84,8 +86,10 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
     val recentFoods = remember(entries, customFoods) {
         val lookup = (customFoods + FoodDatabase.foods).associateBy { it.name }
         entries.sortedByDescending { it.timestamp }
-            .mapNotNull { lookup[it.foodName] }
-            .distinctBy { it.id }
+            .distinctBy { it.foodName }
+            .mapNotNull { entry ->
+                lookup[entry.foodName]?.let { RecentFoodItem(it, entry.grams) }
+            }
             .take(8)
     }
 
@@ -97,29 +101,21 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
     val currentMeal = addFoodMeal
     if (currentMeal != null) {
         BackHandler { viewModel.closeAddFood() }
-        Box(modifier = Modifier.fillMaxSize()) {
-            AddFoodScreen(
-                initialMeal = currentMeal,
-                customFoods = customFoods,
-                recentFoods = recentFoods,
-                favoriteFoods = favoriteFoods,
-                combos = combos,
-                onBack = viewModel::closeAddFood,
-                onAdd = viewModel::addFoodEntry,
-                onToggleFavorite = viewModel::toggleFavorite,
-                onAddCombo = viewModel::addComboEntries,
-                onDeleteCombo = viewModel::deleteCombo,
-                onCreateCustom = viewModel::addCustomFood,
-                onDeleteCustom = viewModel::deleteCustomFood
-            )
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(16.dp)
-            )
-        }
+        AddFoodScreen(
+            initialMeal = currentMeal,
+            customFoods = customFoods,
+            snackbarHostState = snackbarHostState,
+            recentFoods = recentFoods,
+            favoriteFoods = favoriteFoods,
+            combos = combos,
+            onBack = viewModel::closeAddFood,
+            onAdd = viewModel::addFoodEntry,
+            onToggleFavorite = viewModel::toggleFavorite,
+            onAddCombo = viewModel::addComboEntries,
+            onDeleteCombo = viewModel::deleteCombo,
+            onCreateCustom = viewModel::addCustomFood,
+            onDeleteCustom = viewModel::deleteCustomFood
+        )
         return
     }
 
@@ -215,7 +211,11 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                     onRecordBody = viewModel::recordBodyMetrics,
                     onDeleteWeight = viewModel::deleteWeightRecord,
                     onDeleteBody = viewModel::deleteBodyRecord,
-                    onMessage = viewModel::showMessage
+                    onMessage = viewModel::showMessage,
+                    onOpenDate = { date ->
+                        viewModel.selectDate(date)
+                        scope.launch { pagerState.animateScrollToPage(0) }
+                    }
                 )
 
                 ROUTE_PROFILE -> ProfileScreen(
@@ -224,8 +224,11 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                     weights = weights,
                     reminderSettings = reminderSettings,
                     backupBusy = backupBusy,
+                    customFoods = customFoods,
                     onUpdateProfile = viewModel::updateProfile,
                     onUpdateReminders = viewModel::updateReminderSettings,
+                    onUpdateCustomFood = viewModel::updateCustomFood,
+                    onDeleteCustomFood = viewModel::deleteCustomFood,
                     onExportBackup = viewModel::exportBackupTo,
                     onImportBackup = viewModel::importBackupFrom,
                     onMessage = viewModel::showMessage,
@@ -265,7 +268,13 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                     onDeleteExercise = viewModel::deleteExercise,
                     customExercises = customExercises,
                     onAddCustomExercise = viewModel::addCustomExercise,
-                    onDeleteCustomExercise = viewModel::deleteCustomExercise
+                    onDeleteCustomExercise = viewModel::deleteCustomExercise,
+                    showProfileOnboarding = showProfileOnboarding,
+                    onOpenProfile = {
+                        viewModel.dismissProfileOnboarding()
+                        scope.launch { pagerState.animateScrollToPage(2) }
+                    },
+                    onDismissProfileOnboarding = viewModel::dismissProfileOnboarding
                 )
             }
         }

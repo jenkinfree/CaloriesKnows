@@ -74,6 +74,7 @@ import com.calorie.data.MealType
 import com.calorie.data.UserProfile
 import com.calorie.data.WeightRecord
 import com.calorie.ui.components.MacroBar
+import com.calorie.ui.components.decorativeEmoji
 import com.calorie.ui.components.formatDecimal
 import com.calorie.ui.components.formatGrams
 import com.calorie.ui.theme.LocalAppColors
@@ -99,7 +100,8 @@ fun StatsScreen(
     onRecordBody: (Float?, Float?, Float?, Float?) -> Unit,
     onDeleteWeight: (String) -> Unit,
     onDeleteBody: (String) -> Unit,
-    onMessage: (String) -> Unit
+    onMessage: (String) -> Unit,
+    onOpenDate: (String) -> Unit
 ) {
     val target = CalorieCalculator.dailyTarget(profile)
     val context = LocalContext.current
@@ -180,6 +182,7 @@ fun StatsScreen(
     val recent = entries.sortedByDescending { it.timestamp }.take(8)
     var showWeightDialog by remember { mutableStateOf(false) }
     var showBodyDialog by remember { mutableStateOf(false) }
+    var selectedChartDate by remember { mutableStateOf<String?>(null) }
     val report = remember(entries, exercises, profile, periodDays, today) {
         NutritionReportBuilder.build(periodDays, entries, exercises, profile, today)
     }
@@ -281,7 +284,7 @@ fun StatsScreen(
                         LegendDot(MaterialTheme.colorScheme.error, "超出目标")
                     }
                     Text(
-                        text = "虚线为每日目标 $target 千卡",
+                        text = "虚线为每日目标 $target 千卡 · 点击柱子查看当天明细",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -294,7 +297,12 @@ fun StatsScreen(
                         )
                     }
                     Spacer(Modifier.height(14.dp))
-                    WeeklyChart(weekly = dailyNet, target = target, maxKcal = maxKcal)
+                    WeeklyChart(
+                        weekly = dailyNet,
+                        target = target,
+                        maxKcal = maxKcal,
+                        onBarClick = { selectedChartDate = it }
+                    )
                 }
             }
         }
@@ -475,7 +483,7 @@ fun StatsScreen(
                                         .background(MaterialTheme.colorScheme.surfaceVariant),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(entry.emoji, fontSize = 18.sp)
+                                    Text(entry.emoji, fontSize = 18.sp, modifier = Modifier.decorativeEmoji())
                                 }
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
@@ -529,6 +537,119 @@ fun StatsScreen(
                 onRecordBody(bodyFat, waist, hip, chest)
                 showBodyDialog = false
             }
+        )
+    }
+
+    selectedChartDate?.let { date ->
+        DayDetailDialog(
+            date = date,
+            entries = entries,
+            exercises = exercises,
+            target = target,
+            onDismiss = { selectedChartDate = null },
+            onOpenDay = {
+                selectedChartDate = null
+                onOpenDate(date)
+            }
+        )
+    }
+}
+
+@Composable
+private fun DayDetailDialog(
+    date: String,
+    entries: List<FoodEntry>,
+    exercises: List<ExerciseEntry>,
+    target: Int,
+    onDismiss: () -> Unit,
+    onOpenDay: () -> Unit
+) {
+    val dayEntries = entries.filter { it.date == date }
+    val intake = dayEntries.sumOf { it.kcal }
+    val exercise = exercises.filter { it.date == date }.sumOf { it.kcal }
+    val net = (intake - exercise).coerceAtLeast(0)
+    val protein = dayEntries.sumOf { it.protein.toDouble() }.toFloat()
+    val carbs = dayEntries.sumOf { it.carbs.toDouble() }.toFloat()
+    val fat = dayEntries.sumOf { it.fat.toDouble() }.toFloat()
+    val status = when {
+        dayEntries.isEmpty() && exercise == 0 -> "未记录"
+        net > target -> "超出目标 ${net - target} 千卡"
+        else -> "距目标 ${target - net} 千卡"
+    }
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 6.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(20.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = CalorieCalculator.friendlyDate(date),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = status,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (net > target && dayEntries.isNotEmpty()) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    }
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                DayDetailRow("净摄入", "$net 千卡")
+                DayDetailRow("摄入", "$intake 千卡")
+                if (exercise > 0) DayDetailRow("运动抵扣", "-$exercise 千卡")
+                DayDetailRow("每日目标", "$target 千卡")
+                DayDetailRow("记录条数", "${dayEntries.size} 条")
+                if (dayEntries.isNotEmpty()) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                    DayDetailRow(
+                        "蛋白 / 碳水 / 脂肪",
+                        "${formatDecimal(protein)}g / ${formatDecimal(carbs)}g / ${formatDecimal(fat)}g"
+                    )
+                    MealType.entries.forEach { meal ->
+                        val kcal = dayEntries.filter { it.meal == meal }.sumOf { it.kcal }
+                        if (kcal > 0) DayDetailRow(meal.label, "$kcal 千卡")
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = onDismiss) { Text("关闭") }
+                    Spacer(Modifier.width(8.dp))
+                    Button(onClick = onOpenDay, shape = RoundedCornerShape(12.dp)) {
+                        Text("查看当日记录")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayDetailRow(label: String, value: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium
         )
     }
 }
@@ -619,7 +740,7 @@ private fun MealShareCard(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "${meal.emoji} ${meal.label}",
+                            text = "${meal.label}",
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f)
                         )
@@ -756,7 +877,7 @@ private fun NutrientSourceCard(
                     val pct = amount / total * 100f
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(source.emoji, fontSize = 14.sp)
+                            Text(source.emoji, fontSize = 14.sp, modifier = Modifier.decorativeEmoji())
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = source.foodName,
@@ -785,7 +906,7 @@ private fun NutrientSourceCard(
                                 .height(6.dp)
                                 .clip(RoundedCornerShape(3.dp)),
                             color = tab.color,
-                            trackColor = tab.color.copy(alpha = 0.15f),
+                            trackColor = tab.color.copy(alpha = 0.22f),
                             gapSize = 0.dp,
                             drawStopIndicator = {}
                         )
@@ -1193,7 +1314,7 @@ private fun NutritionReportCard(report: NutritionReport) {
                                 .height(6.dp)
                                 .clip(RoundedCornerShape(3.dp)),
                             color = gradeColor,
-                            trackColor = gradeColor.copy(alpha = 0.15f),
+                            trackColor = gradeColor.copy(alpha = 0.22f),
                             gapSize = 0.dp,
                             drawStopIndicator = {}
                         )

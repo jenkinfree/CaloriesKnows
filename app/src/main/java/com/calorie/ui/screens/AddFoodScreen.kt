@@ -43,6 +43,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -68,17 +70,23 @@ import com.calorie.data.FoodDatabase
 import com.calorie.data.FoodItem
 import com.calorie.data.MealType
 import com.calorie.ui.components.AmountDialog
+import com.calorie.ui.components.decorativeEmoji
 import com.calorie.ui.components.formatDecimal
+import com.calorie.ui.components.formatGrams
 import com.calorie.ui.theme.LocalAppColors
 import com.calorie.util.PinyinMatcher
 import kotlin.math.roundToInt
+
+/** 最近常吃条目：携带上次记录的克数，便于点按直接按原份量记入 */
+data class RecentFoodItem(val food: FoodItem, val grams: Float)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AddFoodScreen(
     initialMeal: MealType,
     customFoods: List<FoodItem>,
-    recentFoods: List<FoodItem> = emptyList(),
+    snackbarHostState: SnackbarHostState,
+    recentFoods: List<RecentFoodItem> = emptyList(),
     favoriteFoods: List<FoodItem> = emptyList(),
     combos: List<FoodCombo> = emptyList(),
     onBack: () -> Unit,
@@ -94,13 +102,18 @@ fun AddFoodScreen(
     var category by rememberSaveable { mutableStateOf(FoodDatabase.CATEGORY_ALL) }
     var nutrientFilter by rememberSaveable { mutableStateOf(FoodFilter.ALL) }
     var sortMode by rememberSaveable { mutableStateOf(FoodSort.DEFAULT) }
+    var addedCount by rememberSaveable { mutableStateOf(0) }
+    var lastAddedId by rememberSaveable { mutableStateOf("") }
+    var lastAddedGrams by rememberSaveable { mutableStateOf(0f) }
     var pendingFood by remember { mutableStateOf<FoodItem?>(null) }
     var pendingCombo by remember { mutableStateOf<FoodCombo?>(null) }
     var showCustomDialog by remember { mutableStateOf(false) }
+    var customNamePreset by remember { mutableStateOf("") }
     var showFilterSheet by remember { mutableStateOf(false) }
     val favoriteIds = remember(favoriteFoods) { favoriteFoods.map { it.id }.toSet() }
 
     val allFoods = remember(customFoods) { customFoods + FoodDatabase.foods }
+    val lastAddedFood = remember(lastAddedId, allFoods) { allFoods.firstOrNull { it.id == lastAddedId } }
     val trimmedQuery = query.trim()
     val filterActive = nutrientFilter != FoodFilter.ALL || sortMode != FoodSort.DEFAULT
     val filterSummary = buildList {
@@ -148,10 +161,22 @@ fun AddFoodScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("添加食物", fontWeight = FontWeight.SemiBold) },
+                title = {
+                    Text(
+                        text = if (addedCount > 0) "添加食物（已加 $addedCount 项）" else "添加食物",
+                        fontWeight = FontWeight.SemiBold
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
+                    }
+                },
+                actions = {
+                    if (addedCount > 0) {
+                        TextButton(onClick = onBack) {
+                            Text("完成", fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -159,11 +184,15 @@ fun AddFoodScreen(
                 )
             )
         },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 icon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
                 text = { Text("自定义食物") },
-                onClick = { showCustomDialog = true },
+                onClick = {
+                    customNamePreset = ""
+                    showCustomDialog = true
+                },
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             )
@@ -265,6 +294,25 @@ fun AddFoodScreen(
                     nutrientFilter == FoodFilter.ALL &&
                     sortMode == FoodSort.DEFAULT
                 ) {
+                    if (lastAddedFood != null && lastAddedGrams > 0f) {
+                        item {
+                            Surface(
+                                onClick = {
+                                    onAdd(lastAddedFood, lastAddedGrams, meal)
+                                    addedCount++
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.secondaryContainer
+                            ) {
+                                Text(
+                                    text = "再来一份 ${lastAddedFood.emoji} ${lastAddedFood.name} · ${formatGrams(lastAddedGrams)}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                                )
+                            }
+                        }
+                    }
                     if (favoriteFoods.isNotEmpty()) {
                         item {
                             QuickFoodSection(
@@ -284,10 +332,14 @@ fun AddFoodScreen(
                     }
                     if (recentFoods.isNotEmpty()) {
                         item {
-                            QuickFoodSection(
-                                title = "最近常吃",
-                                foods = recentFoods,
-                                onPick = { pendingFood = it }
+                            RecentFoodQuickSection(
+                                items = recentFoods,
+                                onPick = { item ->
+                                    onAdd(item.food, item.grams, meal)
+                                    lastAddedId = item.food.id
+                                    lastAddedGrams = item.grams
+                                    addedCount++
+                                }
                             )
                         }
                     }
@@ -301,17 +353,38 @@ fun AddFoodScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text("🔍", fontSize = 32.sp)
+                            Text("🔍", fontSize = 32.sp, modifier = Modifier.decorativeEmoji())
                             Text(
-                                text = "没有找到相关食物",
+                                text = if (trimmedQuery.isNotEmpty()) "没有找到「$trimmedQuery」" else "没有找到相关食物",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "换个关键词或调整筛选条件，也可以点击右下角添加自定义食物",
+                                text = "换个关键词或调整筛选条件，也可以直接创建自定义食物",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            if (trimmedQuery.isNotEmpty()) {
+                                Spacer(Modifier.height(6.dp))
+                                Button(
+                                    onClick = {
+                                        customNamePreset = trimmedQuery.take(20)
+                                        showCustomDialog = true
+                                    },
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("创建「${trimmedQuery.take(20)}」")
+                                }
+                                TextButton(onClick = { showCustomDialog = true; customNamePreset = "" }) {
+                                    Text("手动填写")
+                                }
+                            } else {
+                                TextButton(onClick = { customNamePreset = ""; showCustomDialog = true }) {
+                                    Text("添加自定义食物")
+                                }
+                            }
                         }
                     }
                 } else {
@@ -401,11 +474,14 @@ fun AddFoodScreen(
         AmountDialog(
             food = food,
             meal = meal,
+            initialGrams = if (food.id == lastAddedId && lastAddedGrams > 0f) lastAddedGrams else 100f,
             onDismiss = { pendingFood = null },
             onConfirm = { grams ->
                 onAdd(food, grams, meal)
                 pendingFood = null
-                onBack()
+                lastAddedId = food.id
+                lastAddedGrams = grams
+                addedCount++
             }
         )
     }
@@ -413,10 +489,12 @@ fun AddFoodScreen(
     if (showCustomDialog) {
         CustomFoodDialog(
             existingNames = allFoods.map { it.name.trim() }.toSet(),
+            initialName = customNamePreset,
             onDismiss = { showCustomDialog = false },
             onSave = { name, emoji, kcal, protein, carbs, fat ->
                 onCreateCustom(name, emoji, kcal, protein, carbs, fat)
                 showCustomDialog = false
+                query = ""
                 category = FoodDatabase.CATEGORY_CUSTOM
             }
         )
@@ -434,7 +512,9 @@ fun AddFoodScreen(
             onConfirm = {
                 onAddCombo(combo, meal)
                 pendingCombo = null
-                onBack()
+                lastAddedId = ""
+                lastAddedGrams = 0f
+                addedCount += combo.items.size
             }
         )
     }
@@ -463,7 +543,7 @@ private fun QuickFoodSection(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(food.emoji, fontSize = 20.sp)
+                        Text(food.emoji, fontSize = 20.sp, modifier = Modifier.decorativeEmoji())
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = food.name,
@@ -471,6 +551,49 @@ private fun QuickFoodSection(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.width(80.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecentFoodQuickSection(
+    items: List<RecentFoodItem>,
+    onPick: (RecentFoodItem) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = "最近常吃 · 点按按上次份量记入",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold
+        )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(items, key = { it.food.id }) { item ->
+                Surface(
+                    onClick = { onPick(item) },
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surface
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(item.food.emoji, fontSize = 20.sp, modifier = Modifier.decorativeEmoji())
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = item.food.name,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.width(80.dp)
+                        )
+                        Text(
+                            text = formatGrams(item.grams),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -502,7 +625,7 @@ private fun ComboQuickSection(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(combo.emoji, fontSize = 20.sp)
+                        Text(combo.emoji, fontSize = 20.sp, modifier = Modifier.decorativeEmoji())
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = combo.name,
@@ -553,7 +676,7 @@ private fun ComboDialog(
                             .background(MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(combo.emoji, fontSize = 22.sp)
+                        Text(combo.emoji, fontSize = 22.sp, modifier = Modifier.decorativeEmoji())
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
@@ -579,7 +702,7 @@ private fun ComboDialog(
                 HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                 combo.items.forEach { item ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(item.emoji, fontSize = 16.sp)
+                        Text(item.emoji, fontSize = 16.sp, modifier = Modifier.decorativeEmoji())
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = item.foodName,
@@ -646,7 +769,7 @@ private fun FoodRow(
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
-                Text(food.emoji, fontSize = 22.sp)
+                Text(food.emoji, fontSize = 22.sp, modifier = Modifier.decorativeEmoji())
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -712,17 +835,25 @@ private fun FoodRow(
 }
 
 @Composable
-private fun CustomFoodDialog(
+internal fun CustomFoodDialog(
     existingNames: Set<String>,
     onDismiss: () -> Unit,
-    onSave: (String, String, Int, Float, Float, Float) -> Unit
+    onSave: (String, String, Int, Float, Float, Float) -> Unit,
+    initialName: String = "",
+    editingFood: FoodItem? = null
 ) {
-    var name by remember { mutableStateOf("") }
-    var emoji by remember { mutableStateOf("🍽️") }
-    var kcalText by remember { mutableStateOf("") }
-    var proteinText by remember { mutableStateOf("") }
-    var carbsText by remember { mutableStateOf("") }
-    var fatText by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf(editingFood?.name ?: initialName) }
+    var emoji by remember { mutableStateOf(editingFood?.emoji ?: "🍽️") }
+    var kcalText by remember { mutableStateOf(editingFood?.kcalPer100g?.toString() ?: "") }
+    var proteinText by remember {
+        mutableStateOf(editingFood?.proteinPer100g?.let { formatDecimal(it) } ?: "")
+    }
+    var carbsText by remember {
+        mutableStateOf(editingFood?.carbsPer100g?.let { formatDecimal(it) } ?: "")
+    }
+    var fatText by remember {
+        mutableStateOf(editingFood?.fatPer100g?.let { formatDecimal(it) } ?: "")
+    }
 
     val kcal = kcalText.toIntOrNull()
     val kcalInvalid = kcalText.isNotEmpty() && (kcal == null || kcal !in 0..900)
@@ -738,7 +869,8 @@ private fun CustomFoodDialog(
         macroSum > 100.5f -> "蛋白 + 碳水 + 脂肪合计 ${formatDecimal(macroSum)}g，超过每 100g 上限"
         else -> null
     }
-    val nameDuplicate = name.trim().isNotEmpty() && name.trim() in existingNames
+    val nameDuplicate = name.trim().isNotEmpty() &&
+        name.trim() in (existingNames - (editingFood?.name ?: ""))
     val valid = name.isNotBlank() && !nameDuplicate && kcal != null && kcal in 0..900 && macroError == null
 
     Dialog(onDismissRequest = onDismiss) {
@@ -755,12 +887,16 @@ private fun CustomFoodDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "添加自定义食物",
+                    text = if (editingFood != null) "编辑自定义食物" else "添加自定义食物",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "以下数值均为每 100 克含量",
+                    text = if (editingFood != null) {
+                        "以下数值均为每 100 克含量；修改后仅影响之后添加的记录，已记录的历史条目保持不变"
+                    } else {
+                        "以下数值均为每 100 克含量"
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

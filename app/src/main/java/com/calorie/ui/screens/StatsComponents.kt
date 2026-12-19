@@ -2,12 +2,14 @@ package com.calorie.ui.screens
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -83,7 +85,7 @@ internal fun WeightChart(weights: List<WeightRecord>) {
             if (weights.size == 1) size.width / 2f else pad + chartW * i / (weights.size - 1)
         fun yOf(w: Float): Float = pad + chartH * (1f - (w - minW) / span)
         drawLine(
-            color = lineColor.copy(alpha = 0.15f),
+            color = lineColor.copy(alpha = 0.3f),
             start = Offset(pad, size.height - pad),
             end = Offset(size.width - pad, size.height - pad),
             strokeWidth = 2.dp.toPx()
@@ -136,7 +138,7 @@ internal fun BodyMetricChart(points: List<Pair<String, Float>>, description: Str
             if (points.size == 1) size.width / 2f else pad + chartW * i / (points.size - 1)
         fun yOf(v: Float): Float = pad + chartH * (1f - (v - minV) / span)
         drawLine(
-            color = lineColor.copy(alpha = 0.15f),
+            color = lineColor.copy(alpha = 0.3f),
             start = Offset(pad, size.height - pad),
             end = Offset(size.width - pad, size.height - pad),
             strokeWidth = 2.dp.toPx()
@@ -225,12 +227,13 @@ internal fun LegendDot(color: Color, label: String) {
 internal fun WeeklyChart(
     weekly: List<Pair<String, Int>>,
     target: Int,
-    maxKcal: Int
+    maxKcal: Int,
+    onBarClick: (String) -> Unit
 ) {
     val barColor = MaterialTheme.colorScheme.primary
     val overColor = MaterialTheme.colorScheme.error
     val emptyColor = MaterialTheme.colorScheme.surfaceVariant
-    val guideColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+    val guideColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
     val dense = weekly.size > 7
     // 固定高度图表内的小字用物理尺寸，避免系统大字体时挤压柱体
     val labelSize = with(LocalDensity.current) { 9.dp.toSp() }
@@ -239,7 +242,7 @@ internal fun WeeklyChart(
     val maxRecorded = weekly.maxOfOrNull { it.second } ?: 0
     val recordedDays = weekly.count { it.second > 0 }
     val chartDescription = "近 ${weekly.size} 天热量柱状图，每日目标 $target 千卡，" +
-        "最高 $maxRecorded 千卡，记录了 $recordedDays 天"
+        "最高 $maxRecorded 千卡，记录了 $recordedDays 天，点击柱子查看当天明细"
     Column(
         modifier = Modifier.semantics { contentDescription = chartDescription }
     ) {
@@ -253,11 +256,23 @@ internal fun WeeklyChart(
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                weekly.forEachIndexed { _, (_, kcal) ->
+                weekly.forEachIndexed { _, (date, kcal) ->
                     val ratio = (kcal.toFloat() / maxKcal).coerceIn(0f, 1f)
                     val barHeight = if (kcal <= 0) 4.dp else (maxBarHeight * ratio).coerceAtLeast(6f).dp
                     Column(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable { onBarClick(date) }
+                            .semantics {
+                                contentDescription = if (kcal > 0) {
+                                    "${CalorieCalculator.shortDate(date)}，净摄入 $kcal 千卡，点击查看明细"
+                                } else {
+                                    "${CalorieCalculator.shortDate(date)}，未记录，点击查看明细"
+                                }
+                            }
+                            .padding(vertical = 2.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Bottom
                     ) {

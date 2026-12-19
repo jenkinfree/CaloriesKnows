@@ -14,8 +14,8 @@ android {
         applicationId = "com.calorie"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
         ndk {
             // 仅保留 ARM 架构，避免把 x86/x86_64 的 LiteRT 原生库打进安装包
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")

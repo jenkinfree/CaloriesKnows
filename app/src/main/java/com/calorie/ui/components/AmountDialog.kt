@@ -18,8 +18,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -33,9 +38,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -55,14 +63,28 @@ fun AmountDialog(
     onConfirm: (Float) -> Unit,
     initialGrams: Float = 100f
 ) {
-    var gramsText by remember {
-        mutableStateOf(initialGrams.roundToInt().coerceAtLeast(1).toString())
+    var fieldValue by remember(food.id) {
+        mutableStateOf(
+            TextFieldValue(initialGrams.roundToInt().coerceAtLeast(1).toString())
+        )
     }
+    // 首次点入输入框时自动全选，直接输入新克数即可替换旧值
+    var autoSelected by remember(food.id) { mutableStateOf(false) }
+    val gramsText = fieldValue.text
     val grams = gramsText.toFloatOrNull()?.takeIf { it in 1f..5000f } ?: 0f
     val gramsInvalid = gramsText.isNotEmpty() && grams == 0f
     val factor = grams / 100f
     val detail = remember(food.id) { FoodDetails.of(food) }
     val portions = remember(food.id) { PortionUnits.forFood(food) }
+
+    fun setGramsText(text: String) {
+        fieldValue = TextFieldValue(text = text, selection = TextRange(text.length))
+    }
+
+    fun adjustGrams(delta: Float) {
+        val current = gramsText.toFloatOrNull() ?: 100f
+        setGramsText(formatDecimal((current + delta).coerceIn(1f, 5000f)))
+    }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -85,7 +107,7 @@ fun AmountDialog(
                             .background(MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(food.emoji, fontSize = 24.sp)
+                        Text(food.emoji, fontSize = 24.sp, modifier = Modifier.decorativeEmoji())
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
@@ -107,10 +129,10 @@ fun AmountDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 OutlinedTextField(
-                    value = gramsText,
+                    value = fieldValue,
                     onValueChange = { input ->
-                        val cleaned = input.filter { it.isDigit() || it == '.' }.take(7)
-                        if (cleaned.count { it == '.' } <= 1) gramsText = cleaned
+                        val cleaned = input.text.filter { it.isDigit() || it == '.' }.take(7)
+                        if (cleaned.count { it == '.' } <= 1) setGramsText(cleaned)
                     },
                     label = { Text("食用份量") },
                     suffix = { Text("克") },
@@ -121,6 +143,13 @@ fun AmountDialog(
                     } else {
                         null
                     },
+                    trailingIcon = {
+                        if (gramsText.isNotEmpty()) {
+                            IconButton(onClick = { setGramsText("") }) {
+                                Icon(Icons.Rounded.Close, contentDescription = "清空份量")
+                            }
+                        }
+                    },
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Decimal,
                         imeAction = ImeAction.Done
@@ -128,13 +157,45 @@ fun AmountDialog(
                     keyboardActions = KeyboardActions(
                         onDone = { if (grams > 0f) onConfirm(grams) }
                     ),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { state ->
+                            if (state.isFocused && !autoSelected && fieldValue.text.isNotEmpty()) {
+                                fieldValue = fieldValue.copy(
+                                    selection = TextRange(0, fieldValue.text.length)
+                                )
+                                autoSelected = true
+                            }
+                        },
                     shape = RoundedCornerShape(14.dp)
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    FilledTonalButton(
+                        onClick = { adjustGrams(-10f) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("-10 g", fontWeight = FontWeight.Medium)
+                    }
+                    FilledTonalButton(
+                        onClick = { adjustGrams(10f) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("+10 g", fontWeight = FontWeight.Medium)
+                    }
+                }
                 PresetButtonRow(
                     options = listOf("50g", "100g", "150g", "200g", "300g"),
                     selected = "${gramsText}g",
-                    onSelect = { gramsText = it.removeSuffix("g") }
+                    onSelect = { setGramsText(it.removeSuffix("g")) }
                 )
                 if (portions.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -150,7 +211,7 @@ fun AmountDialog(
                             portions.forEach { unit ->
                                 FilterChip(
                                     selected = gramsText == unit.grams.toString(),
-                                    onClick = { gramsText = unit.grams.toString() },
+                                    onClick = { setGramsText(unit.grams.toString()) },
                                     label = { Text("${unit.label} · ${unit.grams}g") }
                                 )
                             }

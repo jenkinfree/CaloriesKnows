@@ -15,6 +15,9 @@ object PortionUnits {
         return when {
             name.contains("蛋白粉") || name.contains("豆浆粉") || name.contains("奶粉") ||
                 name.contains("代餐") -> listOf(PortionUnit("1 勺", 30), PortionUnit("1 包", 30))
+            name.contains("藕粉") || name.contains("地瓜粉") || name.contains("红薯粉") ||
+                name.contains("面粉") ->
+                listOf(PortionUnit("1 汤匙", 15), PortionUnit("1 小碗", 100))
             name.contains("米饭") || name.contains("焖饭") || name.contains("拌饭") ||
                 name.contains("炒饭") || name.contains("藜麦饭") || name.contains("八宝饭") ||
                 name.contains("煲仔饭") || name.contains("盖饭") ->
@@ -48,6 +51,10 @@ object PortionUnits {
                 listOf(PortionUnit("1 个", 200), PortionUnit("半个", 100))
             name.contains("饼") && cat == "主食" ->
                 listOf(PortionUnit("1 张", 100), PortionUnit("半张", 50))
+            name.contains("蛋黄") && cat == "肉蛋奶" ->
+                listOf(PortionUnit("1 个蛋黄", 17), PortionUnit("2 个蛋黄", 34))
+            name.contains("荷包蛋") && cat == "肉蛋奶" ->
+                listOf(PortionUnit("1 个", 50), PortionUnit("2 个", 100))
             name.contains("鸡蛋") && cat == "肉蛋奶" ->
                 listOf(PortionUnit("1 个", 50), PortionUnit("2 个", 100))
             name.contains("鹌鹑蛋") -> listOf(PortionUnit("1 个", 10), PortionUnit("5 个", 50))
@@ -65,14 +72,19 @@ object PortionUnits {
                 name.contains("车厘子") || name.contains("草莓") || name.contains("蓝莓") ||
                 name.contains("圣女果") || name.contains("枣")) ->
                 listOf(PortionUnit("1 小把", 100), PortionUnit("1 颗", 8))
-            name.contains("西瓜") || name.contains("哈密瓜") || name.contains("甜瓜") ->
+            name.contains("西瓜") || name.contains("哈密瓜") || name.contains("甜瓜") ||
+                name.contains("香瓜") ->
                 listOf(PortionUnit("1 块", 200), PortionUnit("1 小碗", 150))
-            name.contains("香蕉") -> listOf(PortionUnit("1 根", 120))
+            name.contains("香蕉") || name.contains("芭蕉") -> listOf(PortionUnit("1 根", 120))
             name.contains("猕猴桃") -> listOf(PortionUnit("1 个", 100), PortionUnit("2 个", 200))
             name.contains("柚子") -> listOf(PortionUnit("1 瓣", 50), PortionUnit("半个", 300))
-            name.contains("苹果") || name.contains("梨") || name.contains("火龙果") ||
-                name.contains("芒果") || name.contains("桃") ->
+            name.contains("蛇果") || name.contains("苹果") || name.contains("梨") ||
+                name.contains("火龙果") || name.contains("芒果") || name.contains("桃") ->
                 listOf(PortionUnit("1 个", 200), PortionUnit("半个", 100))
+            name.contains("沙果") || name.contains("海棠果") ->
+                listOf(PortionUnit("1 个", 20), PortionUnit("5 个", 100))
+            name.contains("山楂干") ->
+                listOf(PortionUnit("1 片", 3), PortionUnit("1 小把", 20))
             name.contains("橙") || name.contains("橘") || name.contains("柑") || name.contains("柚") ->
                 listOf(PortionUnit("1 个", 150), PortionUnit("1 瓣", 30))
             name.contains("牛油果") -> listOf(PortionUnit("1 个", 150))
@@ -83,6 +95,21 @@ object PortionUnits {
             name.contains("油") && (cat == "调味品" || cat == "坚果") ->
                 listOf(PortionUnit("1 茶匙", 5), PortionUnit("1 汤匙", 10))
             cat == "调味品" -> listOf(PortionUnit("1 茶匙", 5), PortionUnit("1 汤匙", 15))
+            name.contains("奶片") -> listOf(PortionUnit("1 片", 5), PortionUnit("2 片", 10))
+            name.contains("鱼片干") || name.contains("鱼干") ->
+                listOf(PortionUnit("1 小包", 30), PortionUnit("1 片", 10))
+            name.contains("排骨") || name.contains("大排") || name.contains("小排") ->
+                listOf(PortionUnit("1 块", 60), PortionUnit("3 块", 180))
+            name.contains("虾米") || name.contains("虾皮") ->
+                listOf(PortionUnit("1 汤匙", 10), PortionUnit("1 小把", 20))
+            name.contains("虾滑") -> listOf(PortionUnit("1 小勺", 15), PortionUnit("1 份", 100))
+            name.contains("蟹棒") -> listOf(PortionUnit("1 根", 15), PortionUnit("3 根", 45))
+            name.contains("小龙虾") || name.contains("皮皮虾") ->
+                listOf(PortionUnit("1 只", 10), PortionUnit("10 只", 100))
+            cat == "肉蛋奶" && name.endsWith("虾") ->
+                listOf(PortionUnit("1 只", 12), PortionUnit("10 只", 120))
+            cat == "肉蛋奶" && name.contains("蟹") ->
+                listOf(PortionUnit("1 只", 120), PortionUnit("2 只", 240))
             name.contains("鸡胸肉") && cat == "肉蛋奶" -> listOf(PortionUnit("1 块", 150))
             name.contains("鸡腿") && cat == "肉蛋奶" -> listOf(PortionUnit("1 个", 100))
             name.contains("豆腐") && cat == "豆制品" ->

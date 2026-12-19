@@ -47,6 +47,9 @@ data class UiEvent(
 
 private const val KEY_SELECTED_DATE = "selected_date"
 
+/** 连续添加合并撤销的时间窗口（毫秒），略长于 Snackbar 短时展示时长 */
+private const val ADD_BATCH_WINDOW_MS = 5_000L
+
 class AppViewModel(
     application: Application,
     private val savedStateHandle: SavedStateHandle
@@ -120,6 +123,16 @@ class AppViewModel(
     private val _bodyRecords = MutableStateFlow(repository.loadBodyRecords())
     val bodyRecords: StateFlow<List<BodyRecord>> = _bodyRecords.asStateFlow()
 
+    /** 首次使用时在今日页提示完善资料，关闭或修改资料后不再提示 */
+    private val _showProfileOnboarding = MutableStateFlow(repository.shouldShowProfileOnboarding())
+    val showProfileOnboarding: StateFlow<Boolean> = _showProfileOnboarding.asStateFlow()
+
+    fun dismissProfileOnboarding() {
+        if (!_showProfileOnboarding.value) return
+        _showProfileOnboarding.value = false
+        repository.dismissProfileOnboarding()
+    }
+
     // ---------------- 日期切换 ----------------
 
     private fun setSelectedDate(date: String) {
@@ -190,15 +203,15 @@ class AppViewModel(
         val updated = (listOf(entry) + _entries.value).take(MAX_ENTRIES)
         _entries.value = updated
         repository.saveEntries(updated)
-        emitEvent(
-            message = "已添加 ${food.name} ${g.roundToInt()}g · ${entry.kcal} 千卡",
-            actionLabel = "撤销",
-            onAction = { removeEntriesSilently(setOf(entry.id)) }
+        emitAddWithUndo(
+            added = listOf(entry),
+            singleMessage = "已添加 ${food.name} ${g.roundToInt()}g · ${entry.kcal} 千卡"
         )
     }
 
     fun deleteEntry(id: String) {
         val target = _entries.value.firstOrNull { it.id == id } ?: return
+        addUndoBatch = null
         val updated = _entries.value.filterNot { it.id == id }
         _entries.value = updated
         repository.saveEntries(updated)
@@ -220,9 +233,43 @@ class AppViewModel(
         repository.saveEntries(updated)
     }
 
+    /** 连续添加时合并成同一条撤销提示：窗口内的多次添加共用一条「撤销全部」 */
+    private fun emitAddWithUndo(added: List<FoodEntry>, singleMessage: String) {
+        if (added.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val existing = addUndoBatch?.takeIf { now - it.lastAt <= ADD_BATCH_WINDOW_MS }
+        val batch = existing ?: AddUndoBatch().also { addUndoBatch = it }
+        val merged = existing != null
+        batch.ids += added.map { it.id }
+        batch.kcal += added.sumOf { it.kcal }
+        batch.count += added.size
+        batch.lastAt = now
+        val batchIds = batch.ids.toSet()
+        val count = batch.count
+        val message = if (merged) "已连续添加 $count 项 · 共 ${batch.kcal} 千卡" else singleMessage
+        emitEvent(
+            message = message,
+            actionLabel = if (merged) "撤销全部" else "撤销",
+            onAction = {
+                removeEntriesSilently(batchIds)
+                if (addUndoBatch === batch) addUndoBatch = null
+            }
+        )
+    }
+
+    private data class AddUndoBatch(
+        val ids: MutableList<String> = mutableListOf(),
+        var kcal: Int = 0,
+        var count: Int = 0,
+        var lastAt: Long = 0L
+    )
+
+    private var addUndoBatch: AddUndoBatch? = null
+
     /** 修改已记录条目的克数与餐次，热量与营养素按克数比例重新换算 */
     fun updateEntry(id: String, grams: Float, meal: MealType) {
         val g = grams.coerceIn(1f, 5000f)
+        addUndoBatch = null
         val updated = _entries.value.map { entry ->
             if (entry.id != id) {
                 entry
@@ -281,6 +328,7 @@ class AppViewModel(
         val updated = (copies + _entries.value).take(MAX_ENTRIES)
         _entries.value = updated
         repository.saveEntries(updated)
+        addUndoBatch = null
         emitEvent("已复制前一天的 ${copies.size} 条记录", "撤销") {
             removeEntriesSilently(copies.map { it.id }.toSet())
         }
@@ -288,6 +336,7 @@ class AppViewModel(
 
     fun clearTodayEntries() {
         val today = CalorieCalculator.todayDate()
+        addUndoBatch = null
         val updated = _entries.value.filterNot { it.date == today }
         _entries.value = updated
         repository.saveEntries(updated)
@@ -295,6 +344,7 @@ class AppViewModel(
     }
 
     fun clearAllEntries() {
+        addUndoBatch = null
         _entries.value = emptyList()
         repository.saveEntries(emptyList())
         showMessage("全部饮食记录已清空")
@@ -306,6 +356,7 @@ class AppViewModel(
         val weightChanged = profile.weightKg != _profile.value.weightKg
         _profile.value = profile
         repository.saveProfile(profile)
+        dismissProfileOnboarding()
         if (weightChanged) upsertWeight(CalorieCalculator.todayDate(), profile.weightKg)
     }
 
@@ -472,6 +523,7 @@ class AppViewModel(
     /** 把推荐搭配一键记入当前查看日期的指定餐次 */
     fun addSuggestedMeal(items: List<Pair<FoodItem, Int>>, meal: MealType) {
         if (items.isEmpty()) return
+        addUndoBatch = null
         val now = System.currentTimeMillis()
         val date = _selectedDate.value
         val added = items.mapIndexed { index, (food, gramsInput) ->
@@ -593,6 +645,30 @@ class AppViewModel(
         return item
     }
 
+    fun updateCustomFood(
+        id: String,
+        name: String,
+        emoji: String,
+        kcalPer100g: Int,
+        proteinPer100g: Float,
+        carbsPer100g: Float,
+        fatPer100g: Float
+    ) {
+        val target = _customFoods.value.firstOrNull { it.id == id } ?: return
+        val updatedItem = target.copy(
+            name = name.trim().ifBlank { target.name },
+            emoji = emoji.ifBlank { "🍽️" },
+            kcalPer100g = kcalPer100g.coerceAtLeast(0),
+            proteinPer100g = proteinPer100g.coerceAtLeast(0f),
+            carbsPer100g = carbsPer100g.coerceAtLeast(0f),
+            fatPer100g = fatPer100g.coerceAtLeast(0f)
+        )
+        val updated = _customFoods.value.map { if (it.id == id) updatedItem else it }
+        _customFoods.value = updated
+        repository.saveCustomFoods(updated)
+        showMessage("已更新自定义食物：${updatedItem.name}")
+    }
+
     fun deleteCustomFood(id: String) {
         val target = _customFoods.value.firstOrNull { it.id == id } ?: return
         val updated = _customFoods.value.filterNot { it.id == id }
@@ -675,10 +751,9 @@ class AppViewModel(
         val updated = (added + _entries.value).take(MAX_ENTRIES)
         _entries.value = updated
         repository.saveEntries(updated)
-        emitEvent(
-            message = "已添加组合「${combo.name}」 ${added.size} 项 · ${added.sumOf { it.kcal }} 千卡",
-            actionLabel = "撤销",
-            onAction = { removeEntriesSilently(added.map { it.id }.toSet()) }
+        emitAddWithUndo(
+            added = added,
+            singleMessage = "已添加组合「${combo.name}」 ${added.size} 项 · ${added.sumOf { it.kcal }} 千卡"
         )
     }
 
@@ -754,6 +829,8 @@ class AppViewModel(
         _reminderSettings.value = repository.loadReminderSettings()
         _fasting.value = repository.loadFasting()
         _bodyRecords.value = repository.loadBodyRecords()
+        _showProfileOnboarding.value = repository.shouldShowProfileOnboarding()
+        addUndoBatch = null
         ReminderScheduler.apply(getApplication(), _reminderSettings.value)
     }
 

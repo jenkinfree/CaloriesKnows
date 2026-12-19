@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,7 +59,7 @@ fun MacroBar(
                 .height(8.dp)
                 .clip(RoundedCornerShape(4.dp)),
             color = color,
-            trackColor = color.copy(alpha = 0.16f),
+            trackColor = color.copy(alpha = 0.22f),
             gapSize = 0.dp,
             drawStopIndicator = {}
         )
@@ -95,7 +96,7 @@ fun PresetButtonRow(
                 }
             ) {
                 Box(
-                    modifier = Modifier.padding(vertical = 8.dp),
+                    modifier = Modifier.padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -109,6 +110,9 @@ fun PresetButtonRow(
         }
     }
 }
+
+/** 装饰性 emoji 文本：从无障碍语义树中隐藏，避免读屏念出图标名称干扰信息朗读 */
+fun Modifier.decorativeEmoji(): Modifier = clearAndSetSemantics { }
 
 /** 克数展示：整数不带小数点，否则保留一位小数 */
 fun formatGrams(grams: Float): String = "${formatDecimal(grams)} g"

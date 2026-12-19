@@ -31,6 +31,8 @@ import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -89,6 +91,7 @@ import com.calorie.data.MealType
 import com.calorie.data.UserProfile
 import com.calorie.ui.components.MacroBar
 import com.calorie.ui.components.PresetButtonRow
+import com.calorie.ui.components.decorativeEmoji
 import com.calorie.ui.components.formatDecimal
 import com.calorie.ui.components.formatGrams
 import com.calorie.ui.theme.LocalAppColors
@@ -137,7 +140,10 @@ fun TodayScreen(
     onDeleteExercise: (String) -> Unit,
     customExercises: List<ExerciseItem>,
     onAddCustomExercise: (String, String, Float) -> ExerciseItem,
-    onDeleteCustomExercise: (String) -> Unit
+    onDeleteCustomExercise: (String) -> Unit,
+    showProfileOnboarding: Boolean = false,
+    onOpenProfile: () -> Unit = {},
+    onDismissProfileOnboarding: () -> Unit = {}
 ) {
     val isToday = CalorieCalculator.isToday(selectedDate)
     val dayEntries = entries.filter { it.date == selectedDate }
@@ -231,6 +237,14 @@ fun TodayScreen(
                     onCopyPreviousDay = onCopyPreviousDay
                 )
             }
+            if (isToday && showProfileOnboarding) {
+                item {
+                    ProfileOnboardingCard(
+                        onOpenProfile = onOpenProfile,
+                        onDismiss = onDismissProfileOnboarding
+                    )
+                }
+            }
             item {
                 SummaryCard(
                     totalKcal = totalKcal,
@@ -255,6 +269,7 @@ fun TodayScreen(
             items(MealType.entries) { meal ->
                 MealSection(
                     meal = meal,
+                    date = selectedDate,
                     entries = dayEntries.filter { it.meal == meal },
                     onAdd = { onAddFood(meal) },
                     onDelete = onDeleteEntry,
@@ -396,6 +411,51 @@ fun TodayScreen(
             }
         ) {
             DatePicker(state = datePickerState)
+        }
+    }
+}
+
+@Composable
+private fun ProfileOnboardingCard(
+    onOpenProfile: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "完善资料，生成专属每日目标",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSecondaryContainer
+            )
+            Text(
+                text = "当前使用的是默认示例数据（28 岁 · 172cm · 65kg）。在「我的」填写真实情况后，会按 BMR / TDEE 重新计算每日推荐摄入与三大营养素目标。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Button(
+                    onClick = onOpenProfile,
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("去完善资料", fontWeight = FontWeight.SemiBold)
+                }
+                Spacer(Modifier.width(8.dp))
+                TextButton(onClick = onDismiss) {
+                    Text(
+                        text = "暂不",
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+            }
         }
     }
 }
@@ -596,7 +656,7 @@ private fun WaterCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("💧", fontSize = 18.sp)
+                Text("💧", fontSize = 18.sp, modifier = Modifier.decorativeEmoji())
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = "饮水记录",
@@ -632,7 +692,7 @@ private fun WaterCard(
                     .height(8.dp)
                     .clip(RoundedCornerShape(4.dp)),
                 color = accent,
-                trackColor = accent.copy(alpha = 0.16f),
+                trackColor = accent.copy(alpha = 0.22f),
                 gapSize = 0.dp,
                 drawStopIndicator = {}
             )
@@ -683,7 +743,7 @@ private fun ExerciseCard(
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("🏃", fontSize = 18.sp)
+                Text("🏃", fontSize = 18.sp, modifier = Modifier.decorativeEmoji())
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = "运动消耗",
@@ -731,7 +791,7 @@ private fun ExerciseCard(
                                 .background(MaterialTheme.colorScheme.surfaceVariant),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(entry.emoji, fontSize = 20.sp)
+                            Text(entry.emoji, fontSize = 20.sp, modifier = Modifier.decorativeEmoji())
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
@@ -836,7 +896,7 @@ private fun MealSuggestionCard(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("🍽️", fontSize = 18.sp)
+                Text("🍽️", fontSize = 18.sp, modifier = Modifier.decorativeEmoji())
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = "${suggestion.title} · 按剩余热量",
@@ -862,7 +922,7 @@ private fun MealSuggestionCard(
                             .background(MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(item.food.emoji, fontSize = 18.sp)
+                        Text(item.food.emoji, fontSize = 18.sp, modifier = Modifier.decorativeEmoji())
                     }
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
@@ -921,7 +981,7 @@ private fun FastingCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("⏳", fontSize = 18.sp)
+                Text("⏳", fontSize = 18.sp, modifier = Modifier.decorativeEmoji())
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = "轻断食",
@@ -1119,7 +1179,7 @@ private fun FastingProgress(
                 .height(8.dp)
                 .clip(RoundedCornerShape(4.dp)),
             color = accent,
-            trackColor = accent.copy(alpha = 0.16f),
+            trackColor = accent.copy(alpha = 0.22f),
             gapSize = 0.dp,
             drawStopIndicator = {}
         )
@@ -1170,7 +1230,7 @@ private fun EmptyHint(isToday: Boolean) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text("🍽️", fontSize = 32.sp)
+            Text("🍽️", fontSize = 32.sp, modifier = Modifier.decorativeEmoji())
             Text(
                 text = if (isToday) "今天还没有饮食记录" else "这一天还没有饮食记录",
                 style = MaterialTheme.typography.titleSmall,
@@ -1188,6 +1248,7 @@ private fun EmptyHint(isToday: Boolean) {
 @Composable
 private fun MealSection(
     meal: MealType,
+    date: String,
     entries: List<FoodEntry>,
     onAdd: () -> Unit,
     onDelete: (String) -> Unit,
@@ -1195,6 +1256,13 @@ private fun MealSection(
     onSaveCombo: () -> Unit
 ) {
     val total = entries.sumOf { it.kcal }
+    // 有记录时默认收起；新增食物后自动收起，点击头部可展开 / 收起
+    var expanded by rememberSaveable(meal.name, date) { mutableStateOf(entries.isEmpty()) }
+    var lastCount by remember(meal.name, date) { mutableStateOf(entries.size) }
+    LaunchedEffect(entries.size) {
+        if (entries.size > lastCount) expanded = false
+        lastCount = entries.size
+    }
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -1204,8 +1272,14 @@ private fun MealSection(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(meal.emoji, fontSize = 20.sp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(enabled = entries.isNotEmpty()) { expanded = !expanded },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(meal.emoji, fontSize = 20.sp, modifier = Modifier.decorativeEmoji())
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -1214,14 +1288,29 @@ private fun MealSection(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = if (entries.isEmpty()) "还没有记录" else "$total 千卡",
+                        text = when {
+                            entries.isEmpty() -> "还没有记录"
+                            entries.size == 1 -> "${entries.first().foodName} · $total 千卡"
+                            else -> "${entries.last().foodName} 等 ${entries.size} 项 · $total 千卡"
+                        },
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 if (entries.isNotEmpty()) {
-                    TextButton(onClick = onSaveCombo) {
-                        Text("存为组合", style = MaterialTheme.typography.labelMedium)
+                    Icon(
+                        imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = if (expanded) "收起" else "展开",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    if (expanded) {
+                        TextButton(onClick = onSaveCombo) {
+                            Text("存为组合", style = MaterialTheme.typography.labelMedium)
+                        }
                     }
                 }
                 TextButton(onClick = onAdd) {
@@ -1234,59 +1323,61 @@ private fun MealSection(
                     Text("添加")
                 }
             }
-            entries.forEach { entry ->
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.padding(vertical = 8.dp)
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onEdit(entry) },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
+            if (expanded) {
+                entries.forEach { entry ->
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                    Row(
                         modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .clickable { onEdit(entry) },
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(entry.emoji, fontSize = 20.sp)
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(entry.emoji, fontSize = 20.sp, modifier = Modifier.decorativeEmoji())
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = entry.foodName,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = "${formatGrams(entry.grams)} · 蛋白 ${formatDecimal(entry.protein)}g · 碳水 ${formatDecimal(entry.carbs)}g · 脂肪 ${formatDecimal(entry.fat)}g",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         Text(
-                            text = entry.foodName,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium
+                            text = "${entry.kcal}",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "${formatGrams(entry.grams)} · 蛋白 ${formatDecimal(entry.protein)}g · 碳水 ${formatDecimal(entry.carbs)}g · 脂肪 ${formatDecimal(entry.fat)}g",
+                            text = " 千卡",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                    }
-                    Text(
-                        text = "${entry.kcal}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = " 千卡",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    IconButton(
-                        onClick = { onDelete(entry.id) },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            Icons.Rounded.DeleteOutline,
-                            contentDescription = "删除",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        IconButton(
+                            onClick = { onDelete(entry.id) },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                Icons.Rounded.DeleteOutline,
+                                contentDescription = "删除",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
             }
