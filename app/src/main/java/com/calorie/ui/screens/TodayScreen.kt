@@ -78,6 +78,7 @@ import androidx.compose.ui.window.Dialog
 import com.calorie.data.ExerciseCatalog
 import com.calorie.data.ExerciseEntry
 import com.calorie.data.ExerciseItem
+import com.calorie.data.FASTING_PLAN_HOURS
 import com.calorie.data.FastingRecord
 import com.calorie.data.FastingState
 import com.calorie.data.FoodDatabase
@@ -103,7 +104,6 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -152,7 +152,13 @@ fun TodayScreen(
     val fat = dayEntries.sumOf { it.fat.toDouble() }.toFloat()
     val remainingKcal = target - totalKcal + exerciseKcal
     val remainingProtein = (macros.proteinG - protein).coerceAtLeast(0f)
-    val suggestedMealType = CalorieCalculator.defaultMealForNow()
+    var suggestedMealType by remember { mutableStateOf(CalorieCalculator.defaultMealForNow()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000L)
+            suggestedMealType = CalorieCalculator.defaultMealForNow()
+        }
+    }
     var suggestionVariant by remember { mutableStateOf(0) }
     val suggestion = remember(
         isToday, remainingKcal, remainingProtein, suggestionVariant, suggestedMealType
@@ -901,7 +907,7 @@ private fun FastingCard(
     onDeleteRecord: (Long) -> Unit
 ) {
     val accent = LocalAppColors.current.fasting
-    val planOptions = listOf(14, 16, 18, 20)
+    val planOptions = FASTING_PLAN_HOURS
     val activeStart = fasting.activeStartAt
     var showAllHistory by rememberSaveable { mutableStateOf(false) }
     Card(
@@ -1256,7 +1262,7 @@ private fun MealSection(
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            text = "${formatGrams(entry.grams)} · 蛋白 ${entry.protein.roundToInt()}g · 碳水 ${entry.carbs.roundToInt()}g · 脂肪 ${entry.fat.roundToInt()}g",
+                            text = "${formatGrams(entry.grams)} · 蛋白 ${formatDecimal(entry.protein)}g · 碳水 ${formatDecimal(entry.carbs)}g · 脂肪 ${formatDecimal(entry.fat)}g",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

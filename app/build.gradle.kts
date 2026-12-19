@@ -66,6 +66,16 @@ android {
     }
 }
 
+// release 构建产物固定命名为 zhizhong.apk，与 README 中的产物路径保持一致
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.outputs.forEach { output ->
+            (output as? com.android.build.api.variant.impl.VariantOutputImpl)
+                ?.outputFileName?.set("zhizhong.apk")
+        }
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)

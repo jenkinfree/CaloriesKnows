@@ -68,7 +68,7 @@ object NutritionReportBuilder {
         val exerciseByDate = periodExercises.groupBy { it.date }
             .mapValues { group -> group.value.sumOf { it.kcal } }
         val netByDate = intakeByDate.mapValues { (date, intake) ->
-            intake - (exerciseByDate[date] ?: 0)
+            (intake - (exerciseByDate[date] ?: 0)).coerceAtLeast(0)
         }
         val avgNet = (netByDate.values.sum() / recordedDays.toFloat()).roundToInt()
 

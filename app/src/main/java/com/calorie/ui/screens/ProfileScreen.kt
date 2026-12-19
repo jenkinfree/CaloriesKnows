@@ -499,7 +499,7 @@ fun ProfileScreen(
                 Text(if (backupBusy) "正在处理，请稍候…" else "从备份恢复")
             }
             Text(
-                text = "备份包含个人资料、饮食记录、运动、自定义食物、饮水、体重、收藏、组合与提醒设置，可用于换机迁移或防止数据丢失。",
+                text = "备份包含个人资料、饮食记录、运动、自定义食物、饮水、体重、收藏、组合、提醒设置、轻断食状态与历史、身体围度与体脂，可用于换机迁移或防止数据丢失。",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

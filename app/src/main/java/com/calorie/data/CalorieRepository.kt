@@ -68,7 +68,11 @@ class CalorieRepository(context: Context) {
             },
             activityLevel = activity,
             goal = goal,
-            customTargetKcal = if (json.has("customTargetKcal")) json.optInt("customTargetKcal") else null,
+            customTargetKcal = if (json.has("customTargetKcal")) {
+                json.optInt("customTargetKcal").coerceIn(800, 6000)
+            } else {
+                null
+            },
             macroPreset = macroPreset,
             customProteinPct = if (customValid) customProtein else 25,
             customCarbsPct = if (customValid) customCarbs else 50,
@@ -80,7 +84,7 @@ class CalorieRepository(context: Context) {
 
     fun loadEntries(): List<FoodEntry> {
         val raw = prefs.getString(KEY_ENTRIES, null) ?: return emptyList()
-        return runCatching { parseEntries(raw) }.getOrDefault(emptyList())
+        return runCatching { parseEntries(raw).take(MAX_ENTRIES) }.getOrDefault(emptyList())
     }
 
     fun saveEntries(entries: List<FoodEntry>) {
@@ -421,7 +425,7 @@ class CalorieRepository(context: Context) {
                 dinnerTime = obj.optString("dinnerTime", "18:30"),
                 waterEnabled = obj.optBoolean("waterEnabled", false),
                 waterStartTime = obj.optString("waterStartTime", "09:00"),
-                waterIntervalHours = obj.optInt("waterIntervalHours", 2).coerceIn(1, 4)
+                waterIntervalHours = obj.optInt("waterIntervalHours", 2).coerceIn(1, 3)
             )
         }.getOrDefault(ReminderSettings())
     }
@@ -449,14 +453,14 @@ class CalorieRepository(context: Context) {
             val history = mutableListOf<FastingRecord>()
             for (i in 0 until historyArray.length()) {
                 val item = historyArray.optJSONObject(i) ?: continue
-                val plan = item.optInt("planHours", 16).coerceIn(12, 23)
+                val plan = normalizeFastingPlanHours(item.optInt("planHours", 16))
                 val startAt = item.optLong("startAt", 0L)
                 val endAt = item.optLong("endAt", 0L)
                 if (startAt <= 0L || endAt <= startAt) continue
                 history += FastingRecord(plan, startAt, endAt)
             }
             FastingState(
-                planHours = obj.optInt("planHours", 16).coerceIn(12, 23),
+                planHours = normalizeFastingPlanHours(obj.optInt("planHours", 16)),
                 activeStartAt = obj.optLong("activeStartAt", 0L).takeIf { it > 0L },
                 history = history.sortedByDescending { it.startAt }
             )

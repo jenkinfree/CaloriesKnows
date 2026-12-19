@@ -21,7 +21,9 @@ import com.calorie.data.MealType
 import com.calorie.data.ReminderSettings
 import com.calorie.data.UserProfile
 import com.calorie.data.WeightRecord
+import com.calorie.data.normalizeFastingPlanHours
 import com.calorie.reminder.ReminderScheduler
+import com.calorie.ui.components.formatDecimal
 import com.calorie.util.CalorieCalculator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -341,8 +343,7 @@ class AppViewModel(
             _profile.value = updatedProfile
             repository.saveProfile(updatedProfile)
         }
-        val display = (w * 10f).roundToInt() / 10f
-        showMessage("已记录体重 $display kg")
+        showMessage("已记录体重 ${formatDecimal(w)} kg")
     }
 
     private fun upsertWeight(date: String, weightKg: Float) {
@@ -418,7 +419,7 @@ class AppViewModel(
     }
 
     fun updateFastingPlan(hours: Int) {
-        val h = hours.coerceIn(12, 23)
+        val h = normalizeFastingPlanHours(hours)
         val current = _fasting.value
         if (current.planHours == h) return
         val updated = current.copy(planHours = h)

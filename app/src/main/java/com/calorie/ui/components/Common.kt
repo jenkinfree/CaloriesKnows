@@ -45,7 +45,7 @@ fun MacroBar(
                 fontWeight = FontWeight.Medium
             )
             Text(
-                text = "${value.roundToInt()} / $target g",
+                text = "${formatDecimal(value)} / $target g",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

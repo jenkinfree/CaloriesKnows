@@ -50,6 +50,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,6 +77,7 @@ import com.calorie.util.CalorieCalculator
 import com.calorie.util.FoodGuess
 import com.calorie.util.FoodImageAnalyzer
 import com.calorie.util.PinyinMatcher
+import kotlinx.coroutines.delay
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -95,6 +97,13 @@ fun PhotoScanScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var pendingGuess by remember { mutableStateOf<FoodGuess?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
+    var mealTouched by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000L)
+            if (!mealTouched) meal = CalorieCalculator.defaultMealForNow()
+        }
+    }
 
     val allFoods = remember(customFoods) { customFoods + FoodDatabase.foods }
     val searchResults = remember(allFoods, query) {
@@ -244,7 +253,7 @@ fun PhotoScanScreen(
                     items(MealType.entries) { item ->
                         FilterChip(
                             selected = meal == item,
-                            onClick = { meal = item },
+                            onClick = { meal = item; mealTouched = true },
                             label = { Text("${item.emoji} ${item.label}") }
                         )
                     }

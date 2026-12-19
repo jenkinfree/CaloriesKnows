@@ -114,10 +114,9 @@ fun StatsScreen(
     val exerciseByDate = exercises.groupBy { it.date }
         .mapValues { group -> group.value.sumOf { it.kcal } }
     val daily = days.map { day -> day.toString() to (kcalByDate[day.toString()] ?: 0) }
-    val dailyNet = days.map { day ->
-        val date = day.toString()
-        date to ((kcalByDate[date] ?: 0) - (exerciseByDate[date] ?: 0)).coerceAtLeast(0)
-    }
+    fun netKcalOn(date: String): Int =
+        ((kcalByDate[date] ?: 0) - (exerciseByDate[date] ?: 0)).coerceAtLeast(0)
+    val dailyNet = days.map { day -> day.toString() to netKcalOn(day.toString()) }
     val periodTotal = daily.sumOf { it.second }
     val periodNetTotal = dailyNet.sumOf { it.second }
     val periodAvg = (periodTotal / periodDays.toFloat()).roundToInt()
@@ -136,14 +135,14 @@ fun StatsScreen(
     val prevExercise = exercises.filter { it.date in prevDates }.sumOf { it.kcal }
     val prevAvg = (prevTotal / periodDays.toFloat()).roundToInt()
     val prevExerciseAvg = (prevExercise / periodDays.toFloat()).roundToInt()
-    val prevNetAvg = ((prevTotal - prevExercise).coerceAtLeast(0) / periodDays.toFloat()).roundToInt()
+    val prevNetAvg = (prevDates.sumOf { netKcalOn(it) } / periodDays.toFloat()).roundToInt()
     val prevActiveDays = prevEntries.map { it.date }.distinct().size
     val hasPrevData = prevEntries.isNotEmpty() || prevExercise > 0
     val avgProtein = periodEntries.sumOf { it.protein.toDouble() }.toFloat() / periodDays
     val avgCarbs = periodEntries.sumOf { it.carbs.toDouble() }.toFloat() / periodDays
     val avgFat = periodEntries.sumOf { it.fat.toDouble() }.toFloat() / periodDays
     val macroTargets = CalorieCalculator.macroTargets(target, profile)
-    val todayKcal = kcalByDate[CalorieCalculator.todayDate()] ?: 0
+    val todayNet = netKcalOn(CalorieCalculator.todayDate())
 
     // 本周摘要（自然周：周一至周日，日均按已过去的天数计算）
     val weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
@@ -157,13 +156,12 @@ fun StatsScreen(
     val weekIntake = weekEntries.sumOf { it.kcal }
     val weekExerciseEntries = exercises.filter { it.date in weekRangeDates }
     val weekExercise = weekExerciseEntries.sumOf { it.kcal }
-    val weekNetAvg = ((weekIntake - weekExercise).coerceAtLeast(0) / weekElapsed.toFloat()).roundToInt()
+    val weekNetAvg = (weekRangeDates.sumOf { netKcalOn(it) } / weekElapsed.toFloat()).roundToInt()
     val weekIntakeAvg = (weekIntake / weekElapsed.toFloat()).roundToInt()
     val weekActiveDays = weekEntries.map { it.date }.distinct().size
     val prevWeekEntries = entries.filter { it.date in prevWeekRangeDates }
-    val prevWeekIntake = prevWeekEntries.sumOf { it.kcal }
     val prevWeekExercise = exercises.filter { it.date in prevWeekRangeDates }.sumOf { it.kcal }
-    val prevWeekNetAvg = ((prevWeekIntake - prevWeekExercise).coerceAtLeast(0) / weekElapsed.toFloat()).roundToInt()
+    val prevWeekNetAvg = (prevWeekRangeDates.sumOf { netKcalOn(it) } / weekElapsed.toFloat()).roundToInt()
     val prevWeekHasData = prevWeekEntries.isNotEmpty() || prevWeekExercise > 0
     val weekCompareText = if (!prevWeekHasData) {
         "上周同期暂无记录"
@@ -305,7 +303,7 @@ fun StatsScreen(
                 stats = listOf(
                     StatCardData("$periodDays 日平均", "$periodAvg", "千卡/天"),
                     StatCardData("达标天数", "$onTargetDays", "天 / $periodDays"),
-                    StatCardData("今日摄入", "$todayKcal", "千卡")
+                    StatCardData("今日净摄入", "$todayNet", "千卡")
                 )
             )
         }

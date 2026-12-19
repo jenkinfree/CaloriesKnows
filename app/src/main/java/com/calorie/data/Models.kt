@@ -126,7 +126,7 @@ data class ReminderSettings(
     val dinnerTime: String = "18:30",
     val waterEnabled: Boolean = false,
     val waterStartTime: String = "09:00",
-    /** 喝水提醒间隔（小时），1–4 */
+    /** 喝水提醒间隔（小时），1–3 */
     val waterIntervalHours: Int = 2
 )
 
@@ -186,6 +186,13 @@ data class FastingState(
     /** 历史记录，按开始时间倒序，最多保留 30 条 */
     val history: List<FastingRecord> = emptyList()
 )
+
+/** 可选的轻断食方案（断食小时数），如 16 表示 16:8 */
+val FASTING_PLAN_HOURS = listOf(14, 16, 18, 20)
+
+/** 将断食小时数归一到最接近的可选方案，避免历史 / 备份中的异常值导致界面无选中项 */
+fun normalizeFastingPlanHours(hours: Int): Int =
+    FASTING_PLAN_HOURS.minByOrNull { kotlin.math.abs(it - hours) } ?: 16
 
 /** 本地最多保留的记录条数 */
 const val MAX_ENTRIES = 1000

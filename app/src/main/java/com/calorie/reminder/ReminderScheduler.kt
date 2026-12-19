@@ -53,7 +53,7 @@ object ReminderScheduler {
     /** 喝水提醒时段（分钟），从开始时间起按间隔排列，最晚到 21:00 */
     private fun waterSlots(settings: ReminderSettings): List<Int> {
         val start = parseMinutes(settings.waterStartTime) ?: (9 * 60)
-        val step = settings.waterIntervalHours.coerceIn(1, 4) * 60
+        val step = settings.waterIntervalHours.coerceIn(1, 3) * 60
         val slots = mutableListOf<Int>()
         var current = start
         while (current <= WATER_END_MINUTES && slots.size < MAX_WATER_ALARMS) {
