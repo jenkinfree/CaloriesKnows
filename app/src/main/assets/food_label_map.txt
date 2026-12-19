@@ -1,0 +1,553 @@
+4	rice	Mango sticky rice
+5	jianbing	Jianbing
+11	cake	Chiffon pie
+15	cake	Black bottom pie
+16	chicken_soup	Palóc soup
+17	sandwich	Sailor sandwich
+21	braised_chicken	Fujian red wine chicken
+23	cake	Lady Baltimore cake
+24	egg	Yam khai dao
+30	curry_chicken_rice	Hainanese curry rice
+31	hot_dog	Sonoran hot dog
+33	burger	Afghani burger
+34	congee	Teochew porridge
+37	sandwich	Roast beef sandwich
+41	burrito	Breakfast burrito
+43	sausage	Sausage Stroganoff
+44	pancake_home	Roti jala
+48	chicken_breast	Muamba chicken
+63	macaroni	Dirty macaroni
+65	shrimp	Garlic butter shrimp
+71	beef_tripe	Baodu
+85	pork_ribs	Pork Bones
+90	chicken_soup	Bey's Soup
+93	mouthwatering_chicken	Bon bon chicken
+107	rice_cake	Chapssal-tteok
+111	eggplant	Fried eggplant
+112	rice	Portuguese seafood rice
+120	squid	Squid tongseng
+136	chicken_soup	Jókai bean soup
+137	chicken_soup	Bookbinder soup
+140	chicken_soup	Sago soup
+142	shrimp	Shrimp and grits
+148	grilled_squid	Octopus
+151	squid	Squid lū'au
+152	shrimp	Shrimp Louie
+153	pudding	Black pudding
+154	cherry	Cherry kebab
+156	salad	Sabich salad
+158	cake	Maraca pie
+161	rice	Nasi tumpang
+172	lettuce	Lettuce soup
+174	pig_blood	Pork blood soup
+182	sandwich	Peanut butter and jelly sandwich
+186	cake	Pie tee
+194	rice_noodle	Boat noodles
+198	burger	Ciabatta Bacon Cheeseburger
+207	okonomiyaki	Okonomiyaki
+208	miso_soup	Miso soup
+210	onigiri	Onigiri
+212	tempura	Tempura
+213	mochi	Mochi
+222	chips	Chips and dip
+226	curry_chicken	Mutton curry
+231	burger	Cheeseburger
+232	milk_candy	Jelly bean
+233	cake	Apple pie
+234	udon	Udon
+239	egg	Omelette
+241	cucumber	Cucumber soup
+242	toast	French toast
+244	sausage	Pepperoni
+246	pickled_cabbage	Kimchi
+248	takoyaki	Takoyaki
+252	cake	Pumpkin pie
+254	sandwich	Club sandwich
+258	hot_dog	Hot dog
+260	beef_ball	Meatball
+261	salad	Waldorf salad
+262	potato	Potato salad
+267	waffle	Waffle
+268	pancake_home	Pancake
+273	burrito	Burrito
+278	corn_cake	Cornbread
+280	fried_noodles	Chow mein
+281	beef	Roast beef
+282	peking_duck	Peking duck
+283	fried_chicken	Fried chicken
+288	steak	Chicken fried steak
+291	braised_beef	Chili con carne
+292	sandwich	Monte Cristo sandwich
+295	sandwich	Reuben sandwich
+301	sausage	Breakfast sausage
+309	yogurt	Frozen yogurt
+312	lion_head_meatball	Meatloaf
+315	banana	Banana split
+317	cake	Pound cake
+319	rice	Nasi lemak
+321	fried_rice_noodles	Pad thai
+326	mooncake	Mooncake
+334	cake	Cherry pie
+343	chicken_soup	Draw soup
+350	cola	Fried Coke
+368	udon	Yaki udon
+369	crab	She-crab soup
+373	sandwich	Gerber sandwich
+378	sandwich	Enormous Omelet Sandwich
+386	toast	Kaya toast
+390	pudding	Figgy pudding
+395	bread_whole	Anadama bread
+399	chicken_breast	Chicken Vesuvio
+401	chicken_breast	Chicken Divan
+403	potato_beef_stew	Sonofabitch stew
+404	pudding	Corn pudding
+415	rice_noodle	Silver needle noodles
+416	shrimp	Shrimp DeJonghe
+418	cake	Bean pie
+422	tofu_pudding	Annin tofu
+423	dumpling	Jiaozi
+424	sandwich	Breakfast sandwich
+426	black_sesame	Black sesame soup
+433	cake	Doberge cake
+434	rice	Nasi campur
+435	cake	Snack cake
+439	macaroni	Macaroni and cheese
+442	hot_dog	Corn dog
+444	zongzi	Zongzi
+445	dumpling	Dumpling
+447	cake	King cake
+450	chicken_nugget	Chicken nugget
+451	beef	Bulgogi
+452	egg	Eggs Benedict
+453	hot_dry_noodles	Hot dry noodles
+454	potato	Mashed potato
+456	burrito	Quesadilla
+458	congee	Congee
+463	mochi	Hanabiramochi
+467	chocolate	Chocolate brownie
+468	mapo_tofu	Mapo doufu
+469	noodles	Chinese noodles
+471	fried_rice	Fried rice
+472	pizza	Chicago-style pizza
+473	sandwich	Cuban sandwich
+475	fried_noodles	Yakisoba
+476	sandwich	Dagwood sandwich
+477	cheesecake	Cheesecake
+478	fried_dumpling	Samosa
+479	cake	Devil's food cake
+481	sandwich	Horseshoe sandwich
+482	chicken_breast	City chicken
+483	cake	Key lime pie
+484	potato	Potato skins
+486	tofu	Burmese tofu
+488	cherry	Sour cherry soup
+491	curry_chicken	Chicken curry
+492	shrimp	Shrimp Creole
+493	sandwich	Pork tenderloin sandwich
+507	beef	Beef Manhattan
+508	sandwich	Sandwich loaf
+510	biscuit	Almond biscuit
+511	oats	West Slavic fermented cereal soups
+517	potato	Potato wedges
+519	shrimp	Prawn ball
+523	chicken_soup	Leek soup
+529	sandwich	Denver sandwich
+533	chicken_soup	Oxtail soup
+535	corn	Corn relish
+542	tofu_skin	Tofu skin roll
+543	fried_chicken	Crispy fried chicken
+544	beef_ball	Steamed meatball
+555	tangyuan	Taro dumpling
+563	rice	Pilaf
+565	century_egg	Century egg
+568	beef_noodles	Beef noodle soup
+572	rice	White rice
+575	salmon	Fish slice
+576	sea_cucumber	Sea cucumber
+577	beef_ball	Beef ball
+580	poached_chicken	White cut chicken
+586	steak	Steak de Burgo
+587	crab	Crab Louie
+588	curry_chicken	Butter chicken
+592	cuttlefish	Orange cuttlefish
+594	pudding	Cottage Pudding
+596	cake	Buttermilk pie
+601	bagel	Bagel dog
+604	rice_noodle	Pho
+605	toast	Milk toast
+607	baozi	Iced bun
+610	noodles	Shrimp roe noodles
+612	noodles	Oil noodles
+616	pork_lean	Pork roll
+617	egg_tart	Tart
+623	cake	Shortcake
+628	rice	Risotto
+629	cake	Funnel cake
+630	youtiao	Fried dough
+632	clam	Clam chowder
+634	curry_chicken	Red curry
+635	chicken_breast	Tandoori chicken
+639	potato	Baked potato
+643	egg_tart	Bakewell tart
+646	cake	Choco pie
+651	chicken_soup	Ezogelin soup
+655	rice	Coconut rice
+658	cake	Dirt cake
+659	pancake_home	Sel roti
+662	pudding	Sussex pond pudding
+667	ham	Stuffed ham
+669	cake	Gooey butter cake
+676	coconut	Coconut bar
+678	sandwich	Tuna fish sandwich
+679	duck	Zhangcha duck
+680	cake	Marry girl cake
+684	crab	Deviled crab
+688	pickled_cabbage	Nabak-kimchi
+691	pickled_cabbage	Baek-kimchi
+692	chicken_breast	Chicken riggies
+695	biscuit	Marie biscuit
+704	coconut	Pumpkin-coconut custard
+705	chicken_soup	Rose hip soup
+706	burger	Veggie burger
+707	steak	Steak tartare
+708	sausage	Bologna sausage
+710	bibimbap	Bibimbap
+714	sandwich	Chicken sandwich
+716	salad	Michigan salad
+717	pudding	Cabinet pudding
+718	fried_rice	American fried rice
+724	pudding	Rice pudding
+731	fries	Cheese fries
+735	sweet_potato	Sweet potato soup
+740	chicken_soup	Shark fin soup
+743	cake	Chantilly cake
+745	cake	Russian tea cake
+750	mantou	Mantou
+752	sandwich	Steak sandwich
+756	pizza	St. Louis-style pizza
+761	fried_noodles	Shanghai fried noodles
+763	cake	Cupcake
+768	beef	Beef Stroganoff
+777	sandwich	Fried brain sandwich
+780	pudding	Panna cotta
+785	tuna	Tuna casserole
+790	chicken_soup	Cantonese seafood soup
+791	eggplant	Eggplant Salad
+794	sandwich	Lobster roll
+801	chicken_soup	Liver soup
+809	cake	Cinnamon roll
+810	cake	Scotch pie
+813	salad	Greek salad
+815	poached_chicken	Dong'an chicken
+830	cookie	Brandy snaps
+833	cake	Red velvet cake
+836	dumpling	Toasted ravioli
+841	noodles	Acorn noodle soup
+847	beef	Italian beef
+849	ice_cream	Fried ice cream
+850	onion_rings	Onion ring
+858	steak	Salisbury steak
+864	lamb	Instant-boiled mutton
+866	noodles	Jook-sing noodles
+874	gimbap	Gimbap
+880	chocolate	German chocolate cake
+881	sandwich	Melt sandwich
+889	sandwich	Bologna sandwich
+896	braised_chicken_rice	Hainanese chicken rice
+898	cabbage	Cabbage roll
+900	banana	Bananas Foster
+905	egg	Deviled egg
+907	cake	Apple strudel
+908	wonton	Wonton
+909	cake	Chess pie
+912	macaroni	Macaroni soup
+913	rice_noodle	Crossing-the-bridge noodles
+915	oyster	Rolled oyster
+924	curry_chicken	Phanaeng curry
+926	pumpkin	Mashed pumpkin
+927	pudding	Suet pudding
+936	banana	Frozen banana
+942	potato	Potatoes O'Brien
+943	tom_yum_goong	Tom yum
+953	cake	Lemon ice box pie
+956	salad	Cobb salad
+958	cake	Shoofly pie
+960	cake	Apple cake
+961	chicken_breast	Orange chicken
+963	cake	Bundt cake
+965	malatang	Hot pot
+966	kung_pao_chicken	Kung Pao chicken
+972	cheese	Arizona cheese crisp
+973	rice	Rice Krispies Treats
+977	chicken_breast	Chicken Française
+979	rice	Glorified rice
+981	stinky_tofu	Stinky tofu
+983	poached_chicken	Soy sauce chicken
+984	chicken_breast	Chicken fingers
+985	cake	Pecan pie
+989	sandwich	Cheese sandwich
+991	cake	Bob Andy pie
+992	potato_beef_stew	Cincinnati chili
+994	pudding	Tapioca pudding
+998	salad	Seven-layer salad
+1001	chocolate	Chocolate pudding
+1006	fish_and_chips	Fried fish
+1007	apple	Apple crisp
+1012	cake	Welsh cake
+1014	chicken_soup	Tripe soup
+1022	pudding	Waldorf pudding
+1025	celery	Celery Victor
+1028	onion	French onion soup
+1029	cake	Tres leches cake
+1031	cake	Black Forest gateau
+1036	pasta	Spaghetti aglio e olio
+1037	cake	Whoopie pie
+1042	salad	Snickers salad
+1045	chicken_breast	Chicken fried bacon
+1051	sandwich	Sealed crustless sandwich
+1054	chocolate	Chocolate-covered bacon
+1057	cake	Pot pie
+1060	potato_beef_stew	Brunswick stew
+1064	bread_whole	Stottie cake
+1070	corn_cake	Hot water corn bread
+1082	cake	Dripping cake
+1083	cookie	Cookie salad
+1090	cake	Cream pie
+1104	beef	Beef on weck
+1108	hot_dog	Chicago-style hot dog
+1115	clam	Steamed clams
+1125	sandwich	Ham and cheese sandwich
+1126	peanut_butter	"Peanut butter
+1127	bacon	"Bacon
+1128	chicken_breast	Chicken karahi
+1129	bacon	Maple bacon donut
+1133	baozi	Baozi
+1142	cake	Swiss roll
+1147	macaroni	Macaroni salad
+1150	burger	Luther Burger
+1152	baozi	Bánh bao
+1154	rice	Hayashi rice
+1162	cake	Hot milk cake
+1165	cookie	Macaron
+1170	salad	Caprese salad
+1177	fried_rice	Kimchi fried rice
+1185	milk_candy	Salt water taffy
+1191	sandwich	Submarine sandwich
+1193	budae_jjigae	Kimchi-jjigae
+1194	fish_ball	Fish ball
+1204	pudding	Hasty pudding
+1205	burrito	Mission burrito
+1206	sweet_sour_pork	Sweet and sour pork
+1211	pizza	New York-style pizza
+1219	pizza	New Haven-style pizza
+1220	pizza	California-style pizza
+1221	burrito	Wrap
+1225	beef	Beef bourguignon
+1234	sushi	Sushi
+1236	corn	Creamed corn
+1240	chicken_soup	Soup alla Canavese
+1241	rice	Red beans and rice
+1244	rice	Hyderabadi biryani
+1248	cake	Banoffee pie
+1250	chongqing_noodles	Dandan noodles
+1256	chocolate	Chocolate-covered potato chips
+1259	pasta	Spaghetti
+1261	potato	Salt potatoes
+1262	katsudon	Katsudon
+1266	twice_cooked_pork	Twice-cooked pork
+1270	cake	Honey cake
+1272	hot_dog	Michigan hot dog
+1274	taco	Taco
+1278	pudding	Malva pudding
+1283	corn_cake	Mealie bread
+1287	rice_cake	Tteokguk
+1288	hot_dog	Coney Island hot dog
+1291	cake	Boston cream pie
+1293	shrimp	White boiled shrimp
+1300	sandwich	St. Paul sandwich
+1308	bread_whole	Rye bread
+1314	braised_pork	Char siu
+1318	potato_beef_stew	Mulligan stew
+1319	noodles	Biangbiang noodles
+1320	pudding	Banana pudding
+1321	crab	Crab cake
+1322	chinese_sausage	Chinese sausage
+1324	curry_rice	Curry bread
+1328	cake	Pie à la Mode
+1330	cake	Princess cake
+1332	chicken_breast	Hot chicken
+1334	cake	Grape pie
+1335	chicken_breast	Chicken bog
+1336	sausage	Sausage gravy
+1337	cake	Derby pie
+1338	ice_cream	Ice cream cake
+1339	steak	Swiss steak
+1341	cake	Stack cake
+1342	crayfish	Lobster Newberg
+1351	squid	Squid
+1355	pork_lean	Pork and beans
+1363	seaweed_egg_soup	Egg drop soup
+1369	fried_noodles	Japchae
+1370	cake	St. Honoré cake
+1371	cake	Barm cake
+1373	xiaolongbao	Xiaolongbao
+1374	steak	Delmonico steak
+1380	chickpea	Chana masala
+1382	chicken_soup	Lung fung soup
+1383	rice	Dirty rice
+1387	chicken_soup	Fisherman's soup
+1389	cake	Lane cake
+1390	pork_lean	Pork jelly
+1397	tea_egg	Tea egg
+1399	curry_rice	Japanese curry
+1405	curry_chicken	Green curry
+1407	crab	Chilli crab
+1409	noodles	Lo mein
+1411	cake	Fried pie
+1412	rice	Spanish rice
+1415	curry_chicken	Massaman curry
+1422	fried_rice_noodles	Beef chow fun
+1423	sandwich	Chow mein sandwich
+1425	steamed_egg_custard	Chinese steamed eggs
+1426	egg	Oyster omelette
+1427	salad	Garden salad
+1428	salad	Salade niçoise
+1431	omurice	Omurice
+1433	rice	Nasi liwet
+1435	muxu_pork	Moo shu pork
+1436	crab	Corn crab soup
+1443	salmon	Yin Yang fish
+1444	donut	Boston cream doughnut
+1445	noodles	Ramen
+1446	fries	Home fries
+1448	clam	Clam cake
+1451	rice	Charleston red rice
+1452	chopped_chili_fish_head	Fish head curry
+1464	pudding	Persimmon pudding
+1472	bagel	Pizza bagel
+1473	rice_cake	Tteok
+1475	biscuit	Beaten biscuit
+1477	chicken_breast	Chicken paprikash
+1478	tangyuan	Tangyuan
+1479	tuna	Tuna pot
+1490	char_siu_bao	Cha siu bao
+1493	potato_beef_stew	Oxtail stew
+1509	cake	Rum baba
+1510	bread_whole	Veda bread
+1511	shrimp	Fried shrimp
+1513	strawberry	Strawberry delight
+1514	cheese	Cheese dream
+1518	rice	Nasi bogana
+1525	cake	Mississippi mud pie
+1526	pudding	Eve's pudding
+1528	soba	Okinawa soba
+1531	chicken_breast	Chicken Maryland
+1535	sandwich	Tavern sandwich
+1536	yangzhou_fried_rice	Yangzhou fried rice
+1541	bacon	Calf's liver and bacon
+1546	rice	Jollof rice
+1553	salad	Jello salad
+1554	claypot_rice	Claypot chicken rice
+1557	cake	Rhubarb pie
+1562	poached_chicken	Wenchang chicken
+1565	egg_tart	Gypsy tart
+1570	cookie	Butter cookie
+1571	chicken_breast	Chicken à la King
+1575	chicken_breast	Chicken and waffles
+1578	chicken_soup	Turtle soup
+1580	sausage	Glamorgan sausage
+1581	pudding	Mango pudding
+1585	baozi	Bath bun
+1586	baozi	Chelsea bun
+1587	baozi	London bun
+1588	baozi	Saffron bun
+1590	cake	Angel food cake
+1597	cake	Tipsy cake
+1598	toast	Creamed eggs on toast
+1602	nuts	Nut roll
+1611	corn	Corn chowder
+1618	cake	Rab cake
+1619	burger	Buffalo burger
+1620	egg_tart	Treacle tart
+1621	burger	Hamburger
+1628	hot_dog	Chili dog
+1629	pasta	Spaghetti alle vongole
+1630	cream	Bavarian cream
+1633	clam	Chowder
+1635	chicken_soup	Pea soup
+1650	cake	Blackberry pie
+1651	cake	Mince pie
+1652	cookie	Corn cookie
+1660	rice	Paella
+1666	pancake_home	Kimchi-buchimgae
+1667	chicken_breast	Sesame chicken
+1677	wonton	Wonton noodles
+1682	cookie	Fortune cookie
+1685	bread_whole	Cockle bread
+1691	sandwich	Sausage sandwich
+1692	pudding	Pistachio pudding
+1695	cake	Coconut cake
+1701	green_bean	Green bean casserole
+1702	apple	Apple dumpling
+1706	fried_noodles	Drunken noodles
+1713	bean_sprout	Soybean sprout
+1714	hot_dog	Italian hot dog
+1729	cake	Blueberry pie
+1730	cucumber	Pickled cucumber
+1731	chicken_soup	Ogbono soup
+1742	rice	Nasi dagang
+1749	fried_rice	Thai fried rice
+1755	cake	Natchitoches meat pie
+1756	cake	Icebox cake
+1757	chicken_soup	Sorrel soup
+1763	salad	Watergate salad
+1767	cake	Sweet potato pie
+1774	marinated_egg	Soy egg
+1781	cake	Press cake
+1784	pudding	Malvern pudding
+1786	hot_dog	Cheese dog
+1790	steak	Steak Diane
+1791	crayfish	Lobster stew
+1801	tomato	Tomato compote
+1802	black_sesame	Sesame seed candy
+1811	crab	Black pepper crab
+1813	cookie	Black and white cookie
+1814	braised_pork	Red braised pork belly
+1823	protein_bar	Protein bar
+1845	pizza	Detroit-style pizza
+1852	cookie	Peanut butter cookie
+1853	cake	Rabbit pie
+1859	fries	Carne asada fries
+1862	pasta	Pasta salad
+1872	burger	Chili burger
+1878	bread_whole	Bread soup
+1888	tomato_egg_soup	Tomato and egg soup
+1893	hot_dog	Seattle-style hot dog
+1894	cookie	Ammonia cookie
+1897	duck_blood_vermicelli_soup	Duck blood and vermicelli soup
+1905	tomato_egg	Stir-fried tomato and scrambled eggs
+1907	chicken_breast	Beggar's Chicken
+1912	cake	Kentucky jam cake
+1917	pizza	Quad City-style pizza
+1921	cake	Shaker lemon pie
+1924	cabbage	Cabbage soup
+1925	rice	Nasi timbel
+1932	cake	Hummingbird cake
+1933	pizza	Neapolitan pizza
+1934	donut	Doughnut
+1937	cookie	Chocolate chip cookie
+1939	cheese	Cheese straw
+1940	sausage	Sausage
+1941	salad	Frogeye salad
+1942	chicken_soup	Senate bean soup
+1948	sandwich	Sandwich
+1964	rice	Rice and gravy
+1969	dumpling	Dim sum
+1981	cake	Poppyseed muffin
+1982	peanut	Peanut soup
+1986	sandwich	Limburger sandwich
+1992	green_pepper	Florina pepper
+1994	donut	Cronut
+1995	duck	Duck rice
+1997	chicken_soup	Toyga soup
+2017	fried_rice	Hokkien fried rice

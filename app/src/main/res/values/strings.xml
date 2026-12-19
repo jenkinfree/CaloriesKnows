@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">知重</string>
+    <string name="widget_label">今日热量</string>
+    <string name="widget_description">在桌面查看今日已摄入、目标与剩余热量</string>
+</resources>

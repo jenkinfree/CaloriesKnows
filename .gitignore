@@ -1,0 +1,36 @@
+# ---------- Gradle ----------
+.gradle/
+.kotlin/
+/build/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# ---------- 本地环境 / 签名（不入库） ----------
+local.properties
+*.jks
+*.keystore
+keystore.properties
+
+# ---------- IDE ----------
+.idea/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+Thumbs.db
+.qoder/
+
+# ---------- 构建 / 调试产物 ----------
+/captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.hprof
+output-metadata.json
+
+# ---------- 原生构建 ----------
+.externalNativeBuild/
+.cxx/
+*.so
