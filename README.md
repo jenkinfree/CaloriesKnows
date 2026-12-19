@@ -122,4 +122,4 @@ app\build\outputs\apk\release\app-release.apk
 adb install -r app\build\outputs\apk\debug\app-debug.apk
 ```
 
-也可以直接拷贝 APK 到手机手动安装。本机已配置 `local.properties`（`sdk.dir=D\:\\Program Files\\Android\\Sdk`）；无网络环境可在命令后追加 `--offline` 复用 Gradle 缓存（release 构建已关闭 lint 检查）。
+也可以直接拷贝 APK 到手机手动安装。无网络环境可在命令后追加 `--offline` 复用 Gradle 缓存（release 构建已关闭 lint 检查）。
