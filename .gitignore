@@ -13,6 +13,7 @@ keystore.properties
 
 # ---------- IDE ----------
 .idea/
+.vscode/
 *.iml
 *.ipr
 *.iws
