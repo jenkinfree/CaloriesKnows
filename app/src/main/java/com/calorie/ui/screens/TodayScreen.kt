@@ -297,14 +297,6 @@ fun TodayScreen(
                     fatSources = fatSources
                 )
             }
-            item {
-                BodyQuickCard(
-                    weights = weights,
-                    bodyRecords = bodyRecords,
-                    onRecordWeight = { showWeightDialog = true },
-                    onRecordBody = { showBodyDialog = true }
-                )
-            }
             if (dayEntries.isEmpty()) {
                 item { EmptyHint(isToday = isToday) }
             }
@@ -362,6 +354,14 @@ fun TodayScreen(
                     totalKcal = exerciseKcal,
                     onAdd = { showExerciseDialog = true },
                     onDelete = onDeleteExercise
+                )
+            }
+            item {
+                BodyQuickCard(
+                    weights = weights,
+                    bodyRecords = bodyRecords,
+                    onRecordWeight = { showWeightDialog = true },
+                    onRecordBody = { showBodyDialog = true }
                 )
             }
             item {
