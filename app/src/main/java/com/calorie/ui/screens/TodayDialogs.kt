@@ -47,6 +47,7 @@ import com.calorie.data.FoodDatabase
 import com.calorie.data.FoodEntry
 import com.calorie.data.FoodItem
 import com.calorie.data.MealType
+import com.calorie.ui.components.DatePickerField
 import com.calorie.ui.components.PresetButtonRow
 import com.calorie.ui.components.decorativeEmoji
 import com.calorie.ui.components.formatDecimal
@@ -58,12 +59,13 @@ import kotlin.math.roundToInt
 internal fun EditEntryDialog(
     entry: FoodEntry,
     onDismiss: () -> Unit,
-    onConfirm: (Float, MealType) -> Unit
+    onConfirm: (Float, MealType, String) -> Unit
 ) {
     var gramsText by remember(entry.id) {
         mutableStateOf(entry.grams.roundToInt().coerceAtLeast(1).toString())
     }
     var meal by remember(entry.id) { mutableStateOf(entry.meal) }
+    var date by remember(entry.id) { mutableStateOf(entry.date) }
     val grams = gramsText.toFloatOrNull()?.takeIf { it in 1f..5000f } ?: 0f
     val gramsInvalid = gramsText.isNotEmpty() && grams == 0f
     val factor = if (entry.grams > 0f) grams / entry.grams else 0f
@@ -114,7 +116,7 @@ internal fun EditEntryDialog(
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "修改份量或餐次",
+                            text = "修改日期、份量或餐次",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -160,6 +162,11 @@ internal fun EditEntryDialog(
                         }
                     }
                 }
+                DatePickerField(
+                    date = date,
+                    onDateChange = { date = it },
+                    label = "记录日期"
+                )
                 OutlinedTextField(
                     value = gramsText,
                     onValueChange = { input ->
@@ -209,7 +216,7 @@ internal fun EditEntryDialog(
                             )
                         }
                         Text(
-                            text = "蛋白 ${formatDecimal(entry.protein * factor)}g · 碳水 ${formatDecimal(entry.carbs * factor)}g · 脂肪 ${formatDecimal(entry.fat * factor)}g",
+                            text = "蛋白质 ${formatDecimal(entry.protein * factor)}g · 碳水 ${formatDecimal(entry.carbs * factor)}g · 脂肪 ${formatDecimal(entry.fat * factor)}g",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
@@ -239,7 +246,7 @@ internal fun EditEntryDialog(
                     TextButton(onClick = onDismiss) { Text("取消") }
                     Spacer(Modifier.width(8.dp))
                     Button(
-                        onClick = { onConfirm(grams, meal) },
+                        onClick = { onConfirm(grams, meal, date) },
                         enabled = grams > 0f,
                         shape = RoundedCornerShape(12.dp)
                     ) {

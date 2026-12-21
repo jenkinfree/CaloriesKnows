@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -272,7 +273,7 @@ fun AddFoodScreen(
                 FilterChip(
                     selected = filterActive,
                     onClick = { showFilterSheet = true },
-                    label = { Text(filterSummary) },
+                    label = { Text(if (filterActive) "已筛选" else "筛选") },
                     trailingIcon = {
                         Icon(
                             Icons.Rounded.ArrowDropDown,
@@ -280,6 +281,14 @@ fun AddFoodScreen(
                             modifier = Modifier.size(18.dp)
                         )
                     }
+                )
+            }
+            if (filterActive) {
+                Text(
+                    text = "当前条件：$filterSummary",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp)
                 )
             }
             LazyColumn(
@@ -550,7 +559,7 @@ private fun QuickFoodSection(
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.width(80.dp)
+                            modifier = Modifier.widthIn(min = 80.dp, max = 120.dp)
                         )
                     }
                 }
@@ -588,7 +597,7 @@ private fun RecentFoodQuickSection(
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.width(80.dp)
+                            modifier = Modifier.widthIn(min = 80.dp, max = 120.dp)
                         )
                         Text(
                             text = formatGrams(item.grams),
@@ -632,7 +641,7 @@ private fun ComboQuickSection(
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.width(80.dp)
+                            modifier = Modifier.widthIn(min = 80.dp, max = 120.dp)
                         )
                         Text(
                             text = "共 $kcal 千卡",
@@ -792,7 +801,7 @@ private fun FoodRow(
                     }
                 }
                 Text(
-                    text = "${food.kcalPer100g} 千卡/100g · 蛋白 ${formatDecimal(food.proteinPer100g)}g · 碳水 ${formatDecimal(food.carbsPer100g)}g · 脂肪 ${formatDecimal(food.fatPer100g)}g",
+                    text = "${food.kcalPer100g} 千卡/100g · 蛋白质 ${formatDecimal(food.proteinPer100g)}g · 碳水 ${formatDecimal(food.carbsPer100g)}g · 脂肪 ${formatDecimal(food.fatPer100g)}g",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
@@ -865,8 +874,8 @@ internal fun CustomFoodDialog(
     val fatInvalid = fat > 100f
     val macroSum = protein + carbs + fat
     val macroError = when {
-        proteinInvalid || carbsInvalid || fatInvalid -> "每 100g 中蛋白、碳水、脂肪各不能超过 100g"
-        macroSum > 100.5f -> "蛋白 + 碳水 + 脂肪合计 ${formatDecimal(macroSum)}g，超过每 100g 上限"
+        proteinInvalid || carbsInvalid || fatInvalid -> "每 100g 中蛋白质、碳水、脂肪各不能超过 100g"
+        macroSum > 100.5f -> "蛋白质 + 碳水 + 脂肪合计 ${formatDecimal(macroSum)}g，超过每 100g 上限"
         else -> null
     }
     val nameDuplicate = name.trim().isNotEmpty() &&
@@ -941,7 +950,7 @@ internal fun CustomFoodDialog(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MacroInputField(
-                        label = "蛋白 g",
+                        label = "蛋白质 g",
                         value = proteinText,
                         onValueChange = { proteinText = filterDecimal(it) },
                         isError = proteinInvalid,
@@ -1045,5 +1054,5 @@ private enum class FoodSort(val label: String) {
     DEFAULT("默认排序"),
     KCAL_ASC("热量由低到高"),
     KCAL_DESC("热量由高到低"),
-    PROTEIN_DESC("蛋白由高到低")
+    PROTEIN_DESC("蛋白质由高到低")
 }

@@ -1,5 +1,10 @@
 package com.calorie.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -70,6 +75,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -77,6 +83,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.core.content.ContextCompat
 import com.calorie.data.ExerciseCatalog
 import com.calorie.data.ExerciseEntry
 import com.calorie.data.ExerciseItem
@@ -124,7 +131,7 @@ fun TodayScreen(
     onAddFood: (MealType?) -> Unit,
     onPhotoScan: () -> Unit,
     onDeleteEntry: (String) -> Unit,
-    onUpdateEntry: (String, Float, MealType) -> Unit,
+    onUpdateEntry: (String, Float, MealType, String) -> Unit,
     onCopyPreviousDay: () -> Unit,
     onAddWater: (Int) -> Unit,
     onResetWater: () -> Unit,
@@ -145,6 +152,18 @@ fun TodayScreen(
     onOpenProfile: () -> Unit = {},
     onDismissProfileOnboarding: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* 是否授予由系统决定，未授权时仅不弹出断食结束通知 */ }
+    fun ensureNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     val isToday = CalorieCalculator.isToday(selectedDate)
     val dayEntries = entries.filter { it.date == selectedDate }
     val totalKcal = dayEntries.sumOf { it.kcal }
@@ -156,6 +175,9 @@ fun TodayScreen(
     val protein = dayEntries.sumOf { it.protein.toDouble() }.toFloat()
     val carbs = dayEntries.sumOf { it.carbs.toDouble() }.toFloat()
     val fat = dayEntries.sumOf { it.fat.toDouble() }.toFloat()
+    val proteinSources = remember(dayEntries) { macroSourcesOf(dayEntries) { it.protein } }
+    val carbsSources = remember(dayEntries) { macroSourcesOf(dayEntries) { it.carbs } }
+    val fatSources = remember(dayEntries) { macroSourcesOf(dayEntries) { it.fat } }
     val remainingKcal = target - totalKcal + exerciseKcal
     val remainingProtein = (macros.proteinG - protein).coerceAtLeast(0f)
     var suggestedMealType by remember { mutableStateOf(CalorieCalculator.defaultMealForNow()) }
@@ -260,7 +282,10 @@ fun TodayScreen(
                     protein = protein,
                     carbs = carbs,
                     fat = fat,
-                    targets = macros
+                    targets = macros,
+                    proteinSources = proteinSources,
+                    carbsSources = carbsSources,
+                    fatSources = fatSources
                 )
             }
             if (dayEntries.isEmpty()) {
@@ -304,7 +329,10 @@ fun TodayScreen(
                 item {
                     FastingCard(
                         fasting = fasting,
-                        onStart = onStartFasting,
+                        onStart = {
+                            ensureNotificationPermission()
+                            onStartFasting()
+                        },
                         onEnd = onEndFasting,
                         onSelectPlan = onUpdateFastingPlan,
                         onDeleteRecord = onDeleteFastingRecord
@@ -338,8 +366,8 @@ fun TodayScreen(
         EditEntryDialog(
             entry = entry,
             onDismiss = { editingEntry = null },
-            onConfirm = { grams, meal ->
-                onUpdateEntry(entry.id, grams, meal)
+            onConfirm = { grams, meal, newDate ->
+                onUpdateEntry(entry.id, grams, meal, newDate)
                 editingEntry = null
             }
         )
@@ -834,13 +862,51 @@ private fun ExerciseCard(
     }
 }
 
+private data class MacroSourceItem(val name: String, val emoji: String, val amount: Float)
+
+private data class MacroDetail(
+    val label: String,
+    val color: Color,
+    val amount: Float,
+    val target: Int,
+    val items: List<MacroSourceItem>
+)
+
+/** 汇总当日各食物对某营养素的贡献量，按含量降序排列 */
+private fun macroSourcesOf(entries: List<FoodEntry>, selector: (FoodEntry) -> Float): List<MacroSourceItem> =
+    entries.groupBy { it.foodName }
+        .map { (name, list) ->
+            MacroSourceItem(
+                name = name,
+                emoji = list.first().emoji,
+                amount = list.sumOf { selector(it).toDouble() }.toFloat()
+            )
+        }
+        .filter { it.amount > 0.05f }
+        .sortedByDescending { it.amount }
+
+/** 进度条下方的来源摘要：列出前三种食物，更多则显示总数 */
+private fun macroSourceSummary(items: List<MacroSourceItem>): String? {
+    if (items.isEmpty()) return null
+    val top = items.take(3).joinToString(" · ") { "${it.name} ${formatDecimal(it.amount)}g" }
+    val more = if (items.size > 3) " 等 ${items.size} 种" else ""
+    return "来源：$top$more"
+}
+
 @Composable
 private fun MacroCard(
     protein: Float,
     carbs: Float,
     fat: Float,
-    targets: MacroTargets
+    targets: MacroTargets,
+    proteinSources: List<MacroSourceItem>,
+    carbsSources: List<MacroSourceItem>,
+    fatSources: List<MacroSourceItem>
 ) {
+    val proteinColor = MaterialTheme.colorScheme.tertiary
+    val carbsColor = MaterialTheme.colorScheme.secondary
+    val fatColor = MaterialTheme.colorScheme.primary
+    var selectedMacro by remember { mutableStateOf<MacroDetail?>(null) }
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -860,20 +926,141 @@ private fun MacroCard(
                 label = "蛋白质",
                 value = protein,
                 target = targets.proteinG,
-                color = MaterialTheme.colorScheme.tertiary
+                color = proteinColor,
+                sourceSummary = macroSourceSummary(proteinSources),
+                onClick = {
+                    selectedMacro = MacroDetail("蛋白质", proteinColor, protein, targets.proteinG, proteinSources)
+                }
             )
             MacroBar(
                 label = "碳水化合物",
                 value = carbs,
                 target = targets.carbsG,
-                color = MaterialTheme.colorScheme.secondary
+                color = carbsColor,
+                sourceSummary = macroSourceSummary(carbsSources),
+                onClick = {
+                    selectedMacro = MacroDetail("碳水化合物", carbsColor, carbs, targets.carbsG, carbsSources)
+                }
             )
             MacroBar(
                 label = "脂肪",
                 value = fat,
                 target = targets.fatG,
-                color = MaterialTheme.colorScheme.primary
+                color = fatColor,
+                sourceSummary = macroSourceSummary(fatSources),
+                onClick = {
+                    selectedMacro = MacroDetail("脂肪", fatColor, fat, targets.fatG, fatSources)
+                }
             )
+        }
+    }
+    selectedMacro?.let { detail ->
+        MacroSourceDialog(detail = detail, onDismiss = { selectedMacro = null })
+    }
+}
+
+@Composable
+private fun MacroSourceDialog(
+    detail: MacroDetail,
+    onDismiss: () -> Unit
+) {
+    val total = detail.items.sumOf { it.amount.toDouble() }.toFloat()
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 6.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(20.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "${detail.label}来源",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = "${formatDecimal(detail.amount)} / ${detail.target} g",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = detail.color
+                    )
+                }
+                if (detail.items.isEmpty()) {
+                    Text(
+                        text = "当日饮食中暂无${detail.label}来源",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Text(
+                        text = "共 ${detail.items.size} 种食物提供，按含量从高到低排列",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    detail.items.forEach { item ->
+                        val share = if (total <= 0f) 0f else (item.amount / total).coerceIn(0f, 1f)
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(item.emoji, fontSize = 15.sp, modifier = Modifier.decorativeEmoji())
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = item.name,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = "${formatDecimal(item.amount)} g",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = "${formatDecimal(share * 100f)}%",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = detail.color
+                                )
+                            }
+                            LinearProgressIndicator(
+                                progress = { share },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(4.dp)
+                                    .clip(RoundedCornerShape(2.dp)),
+                                color = detail.color,
+                                trackColor = detail.color.copy(alpha = 0.22f),
+                                gapSize = 0.dp,
+                                drawStopIndicator = {}
+                            )
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text("关闭")
+                    }
+                }
+            }
         }
     }
 }
@@ -909,7 +1096,7 @@ private fun MealSuggestionCard(
                 }
             }
             Text(
-                text = "搭配约 ${suggestion.totalKcal} 千卡 · 蛋白 ${formatDecimal(suggestion.totalProtein)}g · 碳水 ${formatDecimal(suggestion.totalCarbs)}g · 脂肪 ${formatDecimal(suggestion.totalFat)}g",
+                text = "搭配约 ${suggestion.totalKcal} 千卡 · 蛋白质 ${formatDecimal(suggestion.totalProtein)}g · 碳水 ${formatDecimal(suggestion.totalCarbs)}g · 脂肪 ${formatDecimal(suggestion.totalFat)}g",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -932,7 +1119,7 @@ private fun MealSuggestionCard(
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            text = "${item.grams}g · 蛋白 ${formatDecimal(item.protein)}g",
+                            text = "${item.grams}g · 蛋白质 ${formatDecimal(item.protein)}g",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1019,7 +1206,7 @@ private fun FastingCard(
                 val last = fasting.history.firstOrNull()
                 Text(
                     text = if (last == null) {
-                        "选择方案后点击开始，断食期间只喝水、无糖茶或黑咖啡"
+                        "选择方案后点击开始，断食期间只喝水、无糖茶或黑咖啡；达到目标时长会发送通知提醒"
                     } else {
                         val lastMin = ((last.endAt - last.startAt).coerceAtLeast(0L) / 60_000L).toInt()
                         "上次断食 ${formatFastingDuration(lastMin)}（${last.planHours}:${24 - last.planHours}）· 已累计 ${fasting.history.size} 次"
@@ -1367,7 +1554,7 @@ private fun MealSection(
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
-                                text = "${formatGrams(entry.grams)} · 蛋白 ${formatDecimal(entry.protein)}g · 碳水 ${formatDecimal(entry.carbs)}g · 脂肪 ${formatDecimal(entry.fat)}g",
+                                text = "${formatGrams(entry.grams)} · 蛋白质 ${formatDecimal(entry.protein)}g · 碳水 ${formatDecimal(entry.carbs)}g · 脂肪 ${formatDecimal(entry.fat)}g",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

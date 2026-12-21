@@ -2,11 +2,13 @@ package com.calorie.ui.screens
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -73,6 +75,7 @@ import com.calorie.data.FoodEntry
 import com.calorie.data.MealType
 import com.calorie.data.UserProfile
 import com.calorie.data.WeightRecord
+import com.calorie.ui.components.DatePickerField
 import com.calorie.ui.components.MacroBar
 import com.calorie.ui.components.decorativeEmoji
 import com.calorie.ui.components.formatDecimal
@@ -96,8 +99,8 @@ fun StatsScreen(
     exercises: List<ExerciseEntry>,
     weights: List<WeightRecord>,
     bodyRecords: List<BodyRecord>,
-    onRecordWeight: (Float) -> Unit,
-    onRecordBody: (Float?, Float?, Float?, Float?) -> Unit,
+    onRecordWeight: (Float, String, String?) -> Unit,
+    onRecordBody: (Float?, Float?, Float?, Float?, String, String?) -> Unit,
     onDeleteWeight: (String) -> Unit,
     onDeleteBody: (String) -> Unit,
     onMessage: (String) -> Unit,
@@ -180,8 +183,10 @@ fun StatsScreen(
     }
 
     val recent = entries.sortedByDescending { it.timestamp }.take(8)
-    var showWeightDialog by remember { mutableStateOf(false) }
-    var showBodyDialog by remember { mutableStateOf(false) }
+    var weightDialogDate by remember { mutableStateOf<String?>(null) }
+    var weightDialogOriginalDate by remember { mutableStateOf<String?>(null) }
+    var bodyDialogDate by remember { mutableStateOf<String?>(null) }
+    var bodyDialogOriginalDate by remember { mutableStateOf<String?>(null) }
     var selectedChartDate by remember { mutableStateOf<String?>(null) }
     val report = remember(entries, exercises, profile, periodDays, today) {
         NutritionReportBuilder.build(periodDays, entries, exercises, profile, today)
@@ -432,14 +437,28 @@ fun StatsScreen(
             WeightCard(
                 weights = weights,
                 currentWeightKg = profile.weightKg,
-                onRecordClick = { showWeightDialog = true },
+                onRecordClick = {
+                    weightDialogOriginalDate = null
+                    weightDialogDate = CalorieCalculator.todayDate()
+                },
+                onEditRecord = { date ->
+                    weightDialogOriginalDate = date
+                    weightDialogDate = date
+                },
                 onDeleteRecord = onDeleteWeight
             )
         }
         item {
             BodyCard(
                 records = bodyRecords,
-                onRecordClick = { showBodyDialog = true },
+                onRecordClick = {
+                    bodyDialogOriginalDate = null
+                    bodyDialogDate = CalorieCalculator.todayDate()
+                },
+                onEditRecord = { date ->
+                    bodyDialogOriginalDate = date
+                    bodyDialogDate = date
+                },
                 onDeleteRecord = onDeleteBody
             )
         }
@@ -512,30 +531,37 @@ fun StatsScreen(
         }
     }
 
-    if (showWeightDialog) {
+    weightDialogDate?.let { date ->
         WeightDialog(
-            initialWeight = weights.lastOrNull()?.weightKg ?: profile.weightKg,
-            onDismiss = { showWeightDialog = false },
-            onConfirm = { weight ->
-                onRecordWeight(weight)
-                showWeightDialog = false
+            initialDate = date,
+            originalDate = weightDialogOriginalDate,
+            fallbackWeight = weights.lastOrNull()?.weightKg ?: profile.weightKg,
+            records = weights,
+            onDismiss = {
+                weightDialogDate = null
+                weightDialogOriginalDate = null
+            },
+            onConfirm = { weight, pickedDate ->
+                onRecordWeight(weight, pickedDate, weightDialogOriginalDate)
+                weightDialogDate = null
+                weightDialogOriginalDate = null
             }
         )
     }
 
-    if (showBodyDialog) {
-        // 仅预填今日记录，避免把往期测量值当作今日数据再次保存
-        val todayRecord = bodyRecords.lastOrNull()
-            ?.takeIf { it.date == CalorieCalculator.todayDate() }
+    bodyDialogDate?.let { date ->
         BodyDialog(
-            initialBodyFat = todayRecord?.bodyFatPct,
-            initialWaist = todayRecord?.waistCm,
-            initialHip = todayRecord?.hipCm,
-            initialChest = todayRecord?.chestCm,
-            onDismiss = { showBodyDialog = false },
-            onConfirm = { bodyFat, waist, hip, chest ->
-                onRecordBody(bodyFat, waist, hip, chest)
-                showBodyDialog = false
+            initialDate = date,
+            originalDate = bodyDialogOriginalDate,
+            records = bodyRecords,
+            onDismiss = {
+                bodyDialogDate = null
+                bodyDialogOriginalDate = null
+            },
+            onConfirm = { bodyFat, waist, hip, chest, pickedDate ->
+                onRecordBody(bodyFat, waist, hip, chest, pickedDate, bodyDialogOriginalDate)
+                bodyDialogDate = null
+                bodyDialogOriginalDate = null
             }
         )
     }
@@ -612,7 +638,7 @@ private fun DayDetailDialog(
                 if (dayEntries.isNotEmpty()) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                     DayDetailRow(
-                        "蛋白 / 碳水 / 脂肪",
+                        "蛋白质 / 碳水 / 脂肪",
                         "${formatDecimal(protein)}g / ${formatDecimal(carbs)}g / ${formatDecimal(fat)}g"
                     )
                     MealType.entries.forEach { meal ->
@@ -779,14 +805,17 @@ private fun NutrientChip(
         contentColor = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant
     ) {
         Box(
-            modifier = Modifier.padding(vertical = 8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight()
+                .padding(horizontal = 4.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                maxLines = 1
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -838,7 +867,9 @@ private fun NutrientSourceCard(
                 )
             }
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 tabs.forEachIndexed { index, item ->
@@ -846,7 +877,9 @@ private fun NutrientSourceCard(
                         label = item.label,
                         selected = index == activeIndex,
                         color = item.color,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                         onClick = { onSelectTab(index) }
                     )
                 }
@@ -1055,6 +1088,7 @@ private fun WeightCard(
     weights: List<WeightRecord>,
     currentWeightKg: Float,
     onRecordClick: () -> Unit,
+    onEditRecord: (String) -> Unit,
     onDeleteRecord: (String) -> Unit
 ) {
     val latest = weights.lastOrNull()
@@ -1126,8 +1160,19 @@ private fun WeightCard(
                     Text(if (showHistory) "收起记录" else "管理全部记录（${weights.size}）")
                 }
                 if (showHistory) {
+                    Text(
+                        text = "点击记录可修改日期或数值",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     weights.sortedByDescending { it.date }.forEach { record ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onEditRecord(record.date) },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text(
                                 text = "${CalorieCalculator.friendlyDate(record.date)} · ${formatDecimal(record.weightKg)} kg",
                                 style = MaterialTheme.typography.bodySmall,
@@ -1154,13 +1199,29 @@ private fun WeightCard(
 
 @Composable
 private fun WeightDialog(
-    initialWeight: Float,
+    initialDate: String,
+    originalDate: String?,
+    fallbackWeight: Float,
+    records: List<WeightRecord>,
     onDismiss: () -> Unit,
-    onConfirm: (Float) -> Unit
+    onConfirm: (Float, String) -> Unit
 ) {
-    var weightText by remember { mutableStateOf(formatDecimal(initialWeight)) }
+    var date by remember(initialDate) { mutableStateOf(initialDate) }
+    val existing = records.firstOrNull { it.date == date }
+    var weightText by remember(initialDate, date) {
+        mutableStateOf(formatDecimal(existing?.weightKg ?: fallbackWeight))
+    }
     val weight = weightText.toFloatOrNull()
     val valid = weight != null && weight in 25f..300f
+    val today = CalorieCalculator.todayDate()
+    val title = if (date == today) "记录今日体重" else "记录 ${CalorieCalculator.friendlyDate(date)} 体重"
+    val desc = when {
+        originalDate != null && originalDate != date ->
+            "保存后会把原日期记录移动到 ${CalorieCalculator.friendlyDate(date)}"
+        date == today -> "保存后会自动同步到“我的”资料，并更新 BMI 与热量推荐"
+        originalDate != null -> "正在编辑已有记录，同一天重复保存会覆盖"
+        else -> "补记往期体重；同一天重复记录会覆盖"
+    }
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(24.dp),
@@ -1169,18 +1230,25 @@ private fun WeightDialog(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier
+                    .padding(20.dp)
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "记录今日体重",
+                    text = title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "保存后会自动同步到“我的”资料，并更新 BMI 与热量推荐",
+                    text = desc,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                DatePickerField(
+                    date = date,
+                    onDateChange = { date = it },
+                    label = "记录日期"
                 )
                 OutlinedTextField(
                     value = weightText,
@@ -1209,7 +1277,7 @@ private fun WeightDialog(
                     TextButton(onClick = onDismiss) { Text("取消") }
                     Spacer(Modifier.width(8.dp))
                     Button(
-                        onClick = { onConfirm(weight ?: initialWeight) },
+                        onClick = { onConfirm(weight ?: fallbackWeight, date) },
                         enabled = valid,
                         shape = RoundedCornerShape(12.dp)
                     ) {
@@ -1363,6 +1431,7 @@ private data class BodyMetricOption(
 private fun BodyCard(
     records: List<BodyRecord>,
     onRecordClick: () -> Unit,
+    onEditRecord: (String) -> Unit,
     onDeleteRecord: (String) -> Unit
 ) {
     val metrics = remember {
@@ -1493,6 +1562,11 @@ private fun BodyCard(
                     Text(if (showHistory) "收起记录" else "管理全部记录（${records.size}）")
                 }
                 if (showHistory) {
+                    Text(
+                        text = "点击记录可修改日期或数值",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     records.sortedByDescending { it.date }.forEach { record ->
                         val parts = buildList {
                             record.bodyFatPct?.let { add("体脂 ${formatDecimal(it)}%") }
@@ -1500,7 +1574,13 @@ private fun BodyCard(
                             record.hipCm?.let { add("臀围 ${formatDecimal(it)}cm") }
                             record.chestCm?.let { add("胸围 ${formatDecimal(it)}cm") }
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onEditRecord(record.date) },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text(
                                 text = "${CalorieCalculator.friendlyDate(record.date)} · ${parts.joinToString(" ")}",
                                 style = MaterialTheme.typography.bodySmall,
@@ -1527,17 +1607,26 @@ private fun BodyCard(
 
 @Composable
 private fun BodyDialog(
-    initialBodyFat: Float?,
-    initialWaist: Float?,
-    initialHip: Float?,
-    initialChest: Float?,
+    initialDate: String,
+    originalDate: String?,
+    records: List<BodyRecord>,
     onDismiss: () -> Unit,
-    onConfirm: (Float?, Float?, Float?, Float?) -> Unit
+    onConfirm: (Float?, Float?, Float?, Float?, String) -> Unit
 ) {
-    var fatText by remember { mutableStateOf(initialBodyFat?.let { formatDecimal(it) } ?: "") }
-    var waistText by remember { mutableStateOf(initialWaist?.let { formatDecimal(it) } ?: "") }
-    var hipText by remember { mutableStateOf(initialHip?.let { formatDecimal(it) } ?: "") }
-    var chestText by remember { mutableStateOf(initialChest?.let { formatDecimal(it) } ?: "") }
+    var date by remember(initialDate) { mutableStateOf(initialDate) }
+    val existing = records.firstOrNull { it.date == date }
+    var fatText by remember(initialDate, date) {
+        mutableStateOf(existing?.bodyFatPct?.let { formatDecimal(it) } ?: "")
+    }
+    var waistText by remember(initialDate, date) {
+        mutableStateOf(existing?.waistCm?.let { formatDecimal(it) } ?: "")
+    }
+    var hipText by remember(initialDate, date) {
+        mutableStateOf(existing?.hipCm?.let { formatDecimal(it) } ?: "")
+    }
+    var chestText by remember(initialDate, date) {
+        mutableStateOf(existing?.chestCm?.let { formatDecimal(it) } ?: "")
+    }
     val fatValue = fatText.toFloatOrNull()
     val waistValue = waistText.toFloatOrNull()
     val hipValue = hipText.toFloatOrNull()
@@ -1549,6 +1638,14 @@ private fun BodyDialog(
     val hasInput = fatText.isNotBlank() || waistText.isNotBlank() ||
         hipText.isNotBlank() || chestText.isNotBlank()
     val canSave = hasInput && !fatInvalid && !waistInvalid && !hipInvalid && !chestInvalid
+    val today = CalorieCalculator.todayDate()
+    val title = if (date == today) "记录今日身体数据" else "记录 ${CalorieCalculator.friendlyDate(date)} 身体数据"
+    val desc = when {
+        originalDate != null && originalDate != date ->
+            "保存后会把原日期记录移动到 ${CalorieCalculator.friendlyDate(date)}"
+        originalDate != null -> "正在编辑已有记录，同一天重复保存会覆盖"
+        else -> "各项可留空，只填写该日测得的指标；同一天重复记录会覆盖"
+    }
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(24.dp),
@@ -1563,14 +1660,19 @@ private fun BodyDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "记录今日身体数据",
+                    text = title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "各项可留空，只填写今天测得的指标；同一天重复记录会覆盖",
+                    text = desc,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                DatePickerField(
+                    date = date,
+                    onDateChange = { date = it },
+                    label = "记录日期"
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1659,7 +1761,8 @@ private fun BodyDialog(
                                 fatValue?.takeIf { it in 3f..70f },
                                 waistValue?.takeIf { it in 30f..200f },
                                 hipValue?.takeIf { it in 30f..200f },
-                                chestValue?.takeIf { it in 30f..200f }
+                                chestValue?.takeIf { it in 30f..200f },
+                                date
                             )
                         },
                         enabled = canSave,

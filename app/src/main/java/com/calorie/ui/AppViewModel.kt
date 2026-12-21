@@ -50,6 +50,9 @@ private const val KEY_SELECTED_DATE = "selected_date"
 /** 连续添加合并撤销的时间窗口（毫秒），略长于 Snackbar 短时展示时长 */
 private const val ADD_BATCH_WINDOW_MS = 5_000L
 
+/** 记录数达到上限、移除最早记录时的提示后缀 */
+private const val TRUNCATED_HINT = " · 已达记录上限，最早的记录已移除"
+
 class AppViewModel(
     application: Application,
     private val savedStateHandle: SavedStateHandle
@@ -127,6 +130,15 @@ class AppViewModel(
     private val _showProfileOnboarding = MutableStateFlow(repository.shouldShowProfileOnboarding())
     val showProfileOnboarding: StateFlow<Boolean> = _showProfileOnboarding.asStateFlow()
 
+    init {
+        // 应用启动时确认进行中的断食结束提醒仍在（如升级或系统清理闹钟后恢复）
+        ReminderScheduler.applyFasting(
+            getApplication(),
+            _fasting.value.activeStartAt,
+            _fasting.value.planHours
+        )
+    }
+
     fun dismissProfileOnboarding() {
         if (!_showProfileOnboarding.value) return
         _showProfileOnboarding.value = false
@@ -200,12 +212,15 @@ class AppViewModel(
             fat = food.fatPer100g * factor,
             timestamp = System.currentTimeMillis()
         )
-        val updated = (listOf(entry) + _entries.value).take(MAX_ENTRIES)
+        val combined = listOf(entry) + _entries.value
+        val truncated = combined.size > MAX_ENTRIES
+        val updated = if (truncated) combined.take(MAX_ENTRIES) else combined
         _entries.value = updated
         repository.saveEntries(updated)
         emitAddWithUndo(
             added = listOf(entry),
-            singleMessage = "已添加 ${food.name} ${g.roundToInt()}g · ${entry.kcal} 千卡"
+            singleMessage = "已添加 ${food.name} ${g.roundToInt()}g · ${entry.kcal} 千卡",
+            truncated = truncated
         )
     }
 
@@ -234,7 +249,11 @@ class AppViewModel(
     }
 
     /** 连续添加时合并成同一条撤销提示：窗口内的多次添加共用一条「撤销全部」 */
-    private fun emitAddWithUndo(added: List<FoodEntry>, singleMessage: String) {
+    private fun emitAddWithUndo(
+        added: List<FoodEntry>,
+        singleMessage: String,
+        truncated: Boolean = false
+    ) {
         if (added.isEmpty()) return
         val now = System.currentTimeMillis()
         val existing = addUndoBatch?.takeIf { now - it.lastAt <= ADD_BATCH_WINDOW_MS }
@@ -244,9 +263,11 @@ class AppViewModel(
         batch.kcal += added.sumOf { it.kcal }
         batch.count += added.size
         batch.lastAt = now
+        batch.truncated = batch.truncated || truncated
         val batchIds = batch.ids.toSet()
         val count = batch.count
-        val message = if (merged) "已连续添加 $count 项 · 共 ${batch.kcal} 千卡" else singleMessage
+        val baseMessage = if (merged) "已连续添加 $count 项 · 共 ${batch.kcal} 千卡" else singleMessage
+        val message = if (batch.truncated) baseMessage + TRUNCATED_HINT else baseMessage
         emitEvent(
             message = message,
             actionLabel = if (merged) "撤销全部" else "撤销",
@@ -261,14 +282,19 @@ class AppViewModel(
         val ids: MutableList<String> = mutableListOf(),
         var kcal: Int = 0,
         var count: Int = 0,
-        var lastAt: Long = 0L
+        var lastAt: Long = 0L,
+        var truncated: Boolean = false
     )
 
     private var addUndoBatch: AddUndoBatch? = null
 
-    /** 修改已记录条目的克数与餐次，热量与营养素按克数比例重新换算 */
-    fun updateEntry(id: String, grams: Float, meal: MealType) {
+    /** 修改已记录条目的日期、克数与餐次，热量与营养素按克数比例重新换算 */
+    fun updateEntry(id: String, grams: Float, meal: MealType, date: String = CalorieCalculator.todayDate()) {
         val g = grams.coerceIn(1f, 5000f)
+        val today = CalorieCalculator.todayDate()
+        val safeDate = date.takeIf { it.isNotBlank() && it <= today } ?: today
+        val target = _entries.value.firstOrNull { it.id == id } ?: return
+        val dateChanged = target.date != safeDate
         addUndoBatch = null
         val updated = _entries.value.map { entry ->
             if (entry.id != id) {
@@ -276,6 +302,7 @@ class AppViewModel(
             } else {
                 val factor = g / entry.grams.coerceAtLeast(0.1f)
                 entry.copy(
+                    date = safeDate,
                     meal = meal,
                     grams = g,
                     kcal = (entry.kcal * factor).roundToInt(),
@@ -287,7 +314,9 @@ class AppViewModel(
         }
         _entries.value = updated
         repository.saveEntries(updated)
-        showMessage("已更新记录")
+        showMessage(
+            if (dateChanged) "已更新记录并移动到${CalorieCalculator.friendlyDate(safeDate)}" else "已更新记录"
+        )
     }
 
     // ---------------- 复制前一天 ----------------
@@ -325,11 +354,16 @@ class AppViewModel(
                 timestamp = now - index
             )
         }
-        val updated = (copies + _entries.value).take(MAX_ENTRIES)
+        val combined = copies + _entries.value
+        val truncated = combined.size > MAX_ENTRIES
+        val updated = if (truncated) combined.take(MAX_ENTRIES) else combined
         _entries.value = updated
         repository.saveEntries(updated)
         addUndoBatch = null
-        emitEvent("已复制前一天的 ${copies.size} 条记录", "撤销") {
+        emitEvent(
+            "已复制前一天的 ${copies.size} 条记录" + if (truncated) TRUNCATED_HINT else "",
+            "撤销"
+        ) {
             removeEntriesSilently(copies.map { it.id }.toSet())
         }
     }
@@ -385,16 +419,33 @@ class AppViewModel(
 
     // ---------------- 体重记录 ----------------
 
-    fun recordWeight(weightKg: Float) {
+    /**
+     * 记录指定日期（仅今天及以前）的体重，同一天重复保存会覆盖。
+     * [replaceDate] 非空且与 [date] 不同时，会将原日期的记录移动到新日期（编辑历史记录改日期）。
+     * 当该日期是最新一条记录时，同步更新“我的”资料中的体重。
+     */
+    fun recordWeight(
+        weightKg: Float,
+        date: String = CalorieCalculator.todayDate(),
+        replaceDate: String? = null
+    ) {
         val w = weightKg.coerceIn(25f, 300f)
-        val date = CalorieCalculator.todayDate()
-        upsertWeight(date, w)
-        if (_profile.value.weightKg != w) {
+        val today = CalorieCalculator.todayDate()
+        val safeDate = date.takeIf { it.isNotBlank() && it <= today } ?: today
+        val source = replaceDate?.takeIf { it.isNotBlank() && it != safeDate }
+        if (source != null) {
+            val remaining = _weights.value.filterNot { it.date == source }
+            _weights.value = remaining
+            repository.saveWeights(remaining)
+        }
+        val isLatest = _weights.value.none { it.date > safeDate }
+        upsertWeight(safeDate, w)
+        if (isLatest && _profile.value.weightKg != w) {
             val updatedProfile = _profile.value.copy(weightKg = w)
             _profile.value = updatedProfile
             repository.saveProfile(updatedProfile)
         }
-        showMessage("已记录体重 ${formatDecimal(w)} kg")
+        showMessage("已记录${CalorieCalculator.friendlyDate(safeDate)}体重 ${formatDecimal(w)} kg")
     }
 
     private fun upsertWeight(date: String, weightKg: Float) {
@@ -423,7 +474,8 @@ class AppViewModel(
         val updated = current.copy(activeStartAt = System.currentTimeMillis())
         _fasting.value = updated
         repository.saveFasting(updated)
-        showMessage("已开始 ${updated.planHours}:${24 - updated.planHours} 轻断食")
+        ReminderScheduler.applyFasting(getApplication(), updated.activeStartAt, updated.planHours)
+        showMessage("已开始 ${updated.planHours}:${24 - updated.planHours} 轻断食，达成目标后会提醒")
     }
 
     fun endFasting() {
@@ -439,6 +491,7 @@ class AppViewModel(
         )
         _fasting.value = updated
         repository.saveFasting(updated)
+        ReminderScheduler.cancelFasting(getApplication())
         val minutes = ((endAt - start) / 60_000L).toInt().coerceAtLeast(0)
         val hours = minutes / 60
         val mins = minutes % 60
@@ -476,11 +529,20 @@ class AppViewModel(
         val updated = current.copy(planHours = h)
         _fasting.value = updated
         repository.saveFasting(updated)
+        ReminderScheduler.applyFasting(getApplication(), updated.activeStartAt, updated.planHours)
     }
 
     // ---------------- 身体围度与体脂 ----------------
 
-    fun recordBodyMetrics(bodyFatPct: Float?, waistCm: Float?, hipCm: Float?, chestCm: Float?) {
+    /** 记录指定日期（仅今天及以前）的身体围度与体脂，同一天重复保存会覆盖；[replaceDate] 用于编辑时移动原记录 */
+    fun recordBodyMetrics(
+        bodyFatPct: Float?,
+        waistCm: Float?,
+        hipCm: Float?,
+        chestCm: Float?,
+        date: String = CalorieCalculator.todayDate(),
+        replaceDate: String? = null
+    ) {
         val fat = bodyFatPct?.takeIf { it in 3f..70f }
         val waist = waistCm?.takeIf { it in 30f..200f }
         val hip = hipCm?.takeIf { it in 30f..200f }
@@ -489,19 +551,26 @@ class AppViewModel(
             showMessage("请至少填写一项有效数据")
             return
         }
-        val date = CalorieCalculator.todayDate()
+        val today = CalorieCalculator.todayDate()
+        val safeDate = date.takeIf { it.isNotBlank() && it <= today } ?: today
+        val source = replaceDate?.takeIf { it.isNotBlank() && it != safeDate }
+        val base = if (source != null) {
+            _bodyRecords.value.filterNot { it.date == source }
+        } else {
+            _bodyRecords.value
+        }
         val record = BodyRecord(
-            date = date,
+            date = safeDate,
             bodyFatPct = fat,
             waistCm = waist,
             hipCm = hip,
             chestCm = chest
         )
-        val updated = (_bodyRecords.value.filterNot { it.date == date } + record)
+        val updated = (base.filterNot { it.date == safeDate } + record)
             .sortedBy { it.date }
         _bodyRecords.value = updated
         repository.saveBodyRecords(updated)
-        showMessage("已记录今日身体数据")
+        showMessage("已记录${CalorieCalculator.friendlyDate(safeDate)}身体数据")
     }
 
     /** 删除某一天的身体围度/体脂记录，支持通过 Snackbar 撤销 */
@@ -543,11 +612,14 @@ class AppViewModel(
                 timestamp = now - index
             )
         }
-        val updated = (added + _entries.value).take(MAX_ENTRIES)
+        val combined = added + _entries.value
+        val truncated = combined.size > MAX_ENTRIES
+        val updated = if (truncated) combined.take(MAX_ENTRIES) else combined
         _entries.value = updated
         repository.saveEntries(updated)
         emitEvent(
-            message = "已记入${meal.label} ${added.size} 项 · ${added.sumOf { it.kcal }} 千卡",
+            message = "已记入${meal.label} ${added.size} 项 · ${added.sumOf { it.kcal }} 千卡" +
+                if (truncated) TRUNCATED_HINT else "",
             actionLabel = "撤销",
             onAction = { removeEntriesSilently(added.map { it.id }.toSet()) }
         )
@@ -568,10 +640,15 @@ class AppViewModel(
             kcal = kcal,
             timestamp = System.currentTimeMillis()
         )
-        val updated = (listOf(entry) + _exercises.value).take(MAX_ENTRIES)
+        val combined = listOf(entry) + _exercises.value
+        val truncated = combined.size > MAX_ENTRIES
+        val updated = if (truncated) combined.take(MAX_ENTRIES) else combined
         _exercises.value = updated
         repository.saveExercises(updated)
-        showMessage("已记录 ${item.name} ${mins} 分钟 · 消耗 $kcal 千卡")
+        showMessage(
+            "已记录 ${item.name} ${mins} 分钟 · 消耗 $kcal 千卡" +
+                if (truncated) TRUNCATED_HINT else ""
+        )
     }
 
     fun deleteExercise(id: String) {
@@ -748,12 +825,15 @@ class AppViewModel(
                 timestamp = now - index
             )
         }
-        val updated = (added + _entries.value).take(MAX_ENTRIES)
+        val combined = added + _entries.value
+        val truncated = combined.size > MAX_ENTRIES
+        val updated = if (truncated) combined.take(MAX_ENTRIES) else combined
         _entries.value = updated
         repository.saveEntries(updated)
         emitAddWithUndo(
             added = added,
-            singleMessage = "已添加组合「${combo.name}」 ${added.size} 项 · ${added.sumOf { it.kcal }} 千卡"
+            singleMessage = "已添加组合「${combo.name}」 ${added.size} 项 · ${added.sumOf { it.kcal }} 千卡",
+            truncated = truncated
         )
     }
 
@@ -832,6 +912,7 @@ class AppViewModel(
         _showProfileOnboarding.value = repository.shouldShowProfileOnboarding()
         addUndoBatch = null
         ReminderScheduler.apply(getApplication(), _reminderSettings.value)
+        ReminderScheduler.applyFasting(getApplication(), _fasting.value.activeStartAt, _fasting.value.planHours)
     }
 
     private fun emitEvent(message: String, actionLabel: String? = null, onAction: (() -> Unit)? = null) {

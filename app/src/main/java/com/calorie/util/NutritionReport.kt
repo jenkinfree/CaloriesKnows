@@ -149,7 +149,7 @@ object NutritionReportBuilder {
                 label = "宏量结构",
                 score = macroScore,
                 maxScore = 15,
-                detail = "蛋白 ${pPct.roundToInt()}% · 碳水 ${cPct.roundToInt()}% · 脂肪 ${fPct.roundToInt()}%"
+                detail = "蛋白质 ${pPct.roundToInt()}% · 碳水 ${cPct.roundToInt()}% · 脂肪 ${fPct.roundToInt()}%"
             ),
             ReportScoreItem(
                 label = "食物多样性",
@@ -182,7 +182,7 @@ object NutritionReportBuilder {
             suggestions += "碳水供能比偏高，可用粗粮杂豆替代部分精制主食"
         }
         if (distinctFoods < distinctTarget) {
-            suggestions += "食物种类偏少，多吃不同颜色的蔬果与多样化蛋白来源"
+            suggestions += "食物种类偏少，多吃不同颜色的蔬果与多样化蛋白质来源"
         }
         if (periodExercises.isEmpty()) {
             suggestions += "本周期没有运动记录，每周 3 次中等强度运动更利于达成目标"

@@ -194,5 +194,5 @@ val FASTING_PLAN_HOURS = listOf(14, 16, 18, 20)
 fun normalizeFastingPlanHours(hours: Int): Int =
     FASTING_PLAN_HOURS.minByOrNull { kotlin.math.abs(it - hours) } ?: 16
 
-/** 本地最多保留的记录条数 */
-const val MAX_ENTRIES = 1000
+/** 本地最多保留的记录条数（超出后移除最早的记录并在界面提示） */
+const val MAX_ENTRIES = 5000

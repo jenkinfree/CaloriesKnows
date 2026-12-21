@@ -390,11 +390,9 @@ fun ProfileScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${food.kcalPer100g} 千卡/100g · 蛋白 ${formatDecimal(food.proteinPer100g)}g · 碳水 ${formatDecimal(food.carbsPer100g)}g · 脂肪 ${formatDecimal(food.fatPer100g)}g",
+                                text = "${food.kcalPer100g} 千卡/100g · 蛋白质 ${formatDecimal(food.proteinPer100g)}g · 碳水 ${formatDecimal(food.carbsPer100g)}g · 脂肪 ${formatDecimal(food.fatPer100g)}g",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         IconButton(

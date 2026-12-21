@@ -243,7 +243,7 @@ fun AmountDialog(
                             )
                         }
                         Text(
-                            text = "蛋白 ${formatDecimal(food.proteinPer100g * factor)}g · 碳水 ${formatDecimal(food.carbsPer100g * factor)}g · 脂肪 ${formatDecimal(food.fatPer100g * factor)}g",
+                            text = "蛋白质 ${formatDecimal(food.proteinPer100g * factor)}g · 碳水 ${formatDecimal(food.carbsPer100g * factor)}g · 脂肪 ${formatDecimal(food.fatPer100g * factor)}g",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )

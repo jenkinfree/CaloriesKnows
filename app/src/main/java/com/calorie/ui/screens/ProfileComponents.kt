@@ -227,11 +227,11 @@ internal fun MacroRatioCard(
 ) {
     SectionCard(
         title = "营养素供能比",
-        subtitle = "蛋白 ${profile.proteinPct}% · 碳水 ${profile.carbsPct}% · 脂肪 ${profile.fatPct}%"
+        subtitle = "蛋白质 ${profile.proteinPct}% · 碳水 ${profile.carbsPct}% · 脂肪 ${profile.fatPct}%"
     ) {
         val macros = CalorieCalculator.macroTargets(target, profile)
         Text(
-            text = "蛋白 ${profile.proteinPct}% · 碳水 ${profile.carbsPct}% · 脂肪 ${profile.fatPct}%  →  约 ${macros.proteinG}g / ${macros.carbsG}g / ${macros.fatG}g",
+            text = "蛋白质 ${profile.proteinPct}% · 碳水 ${profile.carbsPct}% · 脂肪 ${profile.fatPct}%  →  约 ${macros.proteinG}g / ${macros.carbsG}g / ${macros.fatG}g",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

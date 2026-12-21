@@ -27,6 +27,8 @@ class ReminderReceiver : BroadcastReceiver() {
             title = intent.getStringExtra(EXTRA_TITLE) ?: "饮食提醒",
             body = intent.getStringExtra(EXTRA_BODY) ?: "记得记录今天的饮食哦"
         )
+        // 断食结束提醒只触发一次，不参与每日提醒重排
+        if (intent.action == ReminderScheduler.ACTION_FASTING_DONE) return
         // 单次闹钟触发后重新排期，保证当天剩余时段与之后每天继续提醒
         ReminderScheduler.apply(app, CalorieRepository(app).loadReminderSettings())
     }
@@ -82,7 +84,11 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         val app = context.applicationContext
-        ReminderScheduler.apply(app, CalorieRepository(app).loadReminderSettings())
+        val repository = CalorieRepository(app)
+        ReminderScheduler.apply(app, repository.loadReminderSettings())
+        // 重启后恢复进行中的轻断食结束提醒
+        val fasting = repository.loadFasting()
+        ReminderScheduler.applyFasting(app, fasting.activeStartAt, fasting.planHours)
         // 重启后立即按最新数据刷新桌面小组件
         CalorieWidgetProvider.refresh(app)
     }
