@@ -237,8 +237,9 @@ internal fun WeeklyChart(
     val dense = weekly.size > 7
     // 固定高度图表内的小字用物理尺寸，避免系统大字体时挤压柱体
     val labelSize = with(LocalDensity.current) { 9.dp.toSp() }
-    // 柱体最高 110dp，上方预留数值标签位置；容器固定 130dp 便于叠加目标参考线
+    // 柱体最高 110dp；柱底与容器底部留 2dp，目标虚线按同一基线换算，避免数值标签越过虚线
     val maxBarHeight = 110f
+    val bottomInset = 2f
     val maxRecorded = weekly.maxOfOrNull { it.second } ?: 0
     val recordedDays = weekly.count { it.second > 0 }
     val chartDescription = "近 ${weekly.size} 天热量柱状图，每日目标 $target 千卡，" +
@@ -251,6 +252,18 @@ internal fun WeeklyChart(
                 .fillMaxWidth()
                 .height(130.dp)
         ) {
+            // 每日目标参考线（虚线）画在底层，柱体会遮住穿过自身的那一段
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val ratio = (target.toFloat() / maxKcal).coerceIn(0f, 1f)
+                val y = size.height - bottomInset.dp.toPx() - (maxBarHeight * ratio).dp.toPx()
+                drawLine(
+                    color = guideColor,
+                    start = Offset(0f, y),
+                    end = Offset(size.width, y),
+                    strokeWidth = 1.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxSize(),
                 verticalAlignment = Alignment.Bottom,
@@ -259,6 +272,9 @@ internal fun WeeklyChart(
                 weekly.forEachIndexed { _, (date, kcal) ->
                     val ratio = (kcal.toFloat() / maxKcal).coerceIn(0f, 1f)
                     val barHeight = if (kcal <= 0) 4.dp else (maxBarHeight * ratio).coerceAtLeast(6f).dp
+                    val overTarget = kcal > target
+                    // 柱体够高时把数值放进柱内顶部，避免数字跑到目标虚线上方
+                    val labelInside = !dense && kcal > 0 && barHeight >= 24.dp
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -276,16 +292,18 @@ internal fun WeeklyChart(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Bottom
                     ) {
-                        Text(
-                            text = if (!dense && kcal > 0) "$kcal" else "",
-                            fontSize = labelSize,
-                            maxLines = 1,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(2.dp))
+                        if (!labelInside) {
+                            Text(
+                                text = if (!dense && kcal > 0) "$kcal" else "",
+                                fontSize = labelSize,
+                                maxLines = 1,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(Modifier.height(2.dp))
+                        }
                         Box(
                             modifier = Modifier
-                                .width(if (dense) 6.dp else 22.dp)
+                                .width(if (dense) 6.dp else 26.dp)
                                 .height(barHeight)
                                 .clip(
                                     RoundedCornerShape(
@@ -297,26 +315,30 @@ internal fun WeeklyChart(
                                 )
                                 .background(
                                     when {
-                                        kcal > target -> overColor
+                                        overTarget -> overColor
                                         kcal > 0 -> barColor
                                         else -> emptyColor
                                     }
+                                ),
+                            contentAlignment = Alignment.TopCenter
+                        ) {
+                            if (labelInside) {
+                                Text(
+                                    text = "$kcal",
+                                    fontSize = labelSize,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    color = if (overTarget) {
+                                        MaterialTheme.colorScheme.onError
+                                    } else {
+                                        MaterialTheme.colorScheme.onPrimary
+                                    },
+                                    modifier = Modifier.padding(top = 2.dp)
                                 )
-                        )
+                            }
+                        }
                     }
                 }
-            }
-            // 每日目标参考线（虚线）
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val ratio = (target.toFloat() / maxKcal).coerceIn(0f, 1f)
-                val y = size.height - (maxBarHeight * ratio).dp.toPx()
-                drawLine(
-                    color = guideColor,
-                    start = Offset(0f, y),
-                    end = Offset(size.width, y),
-                    strokeWidth = 1.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
-                )
             }
         }
         Spacer(Modifier.height(6.dp))
