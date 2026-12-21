@@ -324,7 +324,7 @@ fun StatsScreen(
             StatCardsRow(
                 stats = listOf(
                     StatCardData("日均运动消耗", "$periodExerciseAvg", "千卡/天"),
-                    StatCardData("日均净摄入", "$periodNetAvg", "千卡/天（摄入 − 运动）")
+                    StatCardData("日均净摄入", "$periodNetAvg", "千卡/天", "（摄入 − 运动）")
                 )
             )
         }
