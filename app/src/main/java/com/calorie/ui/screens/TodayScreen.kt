@@ -1290,8 +1290,8 @@ private fun MealSection(
                     Text(
                         text = when {
                             entries.isEmpty() -> "还没有记录"
-                            entries.size == 1 -> "${entries.first().foodName} · $total 千卡"
-                            else -> "${entries.last().foodName} 等 ${entries.size} 项 · $total 千卡"
+                            entries.size == 1 -> entries.first().foodName
+                            else -> "${entries.last().foodName} 等 ${entries.size} 项"
                         },
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1300,27 +1300,42 @@ private fun MealSection(
                     )
                 }
                 if (entries.isNotEmpty()) {
+                    Text(
+                        text = "$total 千卡",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1
+                    )
+                    Spacer(Modifier.width(4.dp))
                     Icon(
                         imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                         contentDescription = if (expanded) "收起" else "展开",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
-                    Spacer(Modifier.width(4.dp))
-                    if (expanded) {
-                        TextButton(onClick = onSaveCombo) {
-                            Text("存为组合", style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
+                    Spacer(Modifier.width(2.dp))
                 }
-                TextButton(onClick = onAdd) {
+                IconButton(
+                    onClick = onAdd,
+                    modifier = Modifier.size(48.dp)
+                ) {
                     Icon(
                         Icons.Rounded.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
+                        contentDescription = "添加${meal.label}",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp)
                     )
-                    Spacer(Modifier.width(4.dp))
-                    Text("添加")
+                }
+            }
+            if (expanded && entries.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = onSaveCombo) {
+                        Text("存为组合", style = MaterialTheme.typography.labelMedium)
+                    }
                 }
             }
             if (expanded) {
