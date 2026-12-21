@@ -95,7 +95,9 @@ import com.calorie.data.FoodEntry
 import com.calorie.data.FoodItem
 import com.calorie.data.Goal
 import com.calorie.data.MealType
+import com.calorie.data.BodyRecord
 import com.calorie.data.UserProfile
+import com.calorie.data.WeightRecord
 import com.calorie.ui.components.MacroBar
 import com.calorie.ui.components.PresetButtonRow
 import com.calorie.ui.components.decorativeEmoji
@@ -150,7 +152,12 @@ fun TodayScreen(
     onDeleteCustomExercise: (String) -> Unit,
     showProfileOnboarding: Boolean = false,
     onOpenProfile: () -> Unit = {},
-    onDismissProfileOnboarding: () -> Unit = {}
+    onDismissProfileOnboarding: () -> Unit = {},
+    weights: List<WeightRecord> = emptyList(),
+    bodyRecords: List<BodyRecord> = emptyList(),
+    onRecordWeight: (Float, String, String?) -> Unit = { _, _, _ -> },
+    onRecordBody: (Float?, Float?, Float?, Float?, String, String?) -> Unit =
+        { _, _, _, _, _, _ -> }
 ) {
     val context = LocalContext.current
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -205,6 +212,8 @@ fun TodayScreen(
     var editingEntry by remember { mutableStateOf<FoodEntry?>(null) }
     var comboMeal by remember { mutableStateOf<MealType?>(null) }
     var showExerciseDialog by remember { mutableStateOf(false) }
+    var showWeightDialog by remember { mutableStateOf(false) }
+    var showBodyDialog by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
 
     LazyColumn(
@@ -286,6 +295,14 @@ fun TodayScreen(
                     proteinSources = proteinSources,
                     carbsSources = carbsSources,
                     fatSources = fatSources
+                )
+            }
+            item {
+                BodyQuickCard(
+                    weights = weights,
+                    bodyRecords = bodyRecords,
+                    onRecordWeight = { showWeightDialog = true },
+                    onRecordBody = { showBodyDialog = true }
                 )
             }
             if (dayEntries.isEmpty()) {
@@ -381,6 +398,33 @@ fun TodayScreen(
             onConfirm = { name ->
                 onSaveMealAsCombo(meal, name, meal.emoji)
                 comboMeal = null
+            }
+        )
+    }
+
+    if (showWeightDialog) {
+        WeightDialog(
+            initialDate = CalorieCalculator.todayDate(),
+            originalDate = null,
+            fallbackWeight = weights.lastOrNull()?.weightKg ?: profile.weightKg,
+            records = weights,
+            onDismiss = { showWeightDialog = false },
+            onConfirm = { weight, date ->
+                onRecordWeight(weight, date, null)
+                showWeightDialog = false
+            }
+        )
+    }
+
+    if (showBodyDialog) {
+        BodyDialog(
+            initialDate = CalorieCalculator.todayDate(),
+            originalDate = null,
+            records = bodyRecords,
+            onDismiss = { showBodyDialog = false },
+            onConfirm = { fat, waist, hip, chest, date ->
+                onRecordBody(fat, waist, hip, chest, date, null)
+                showBodyDialog = false
             }
         )
     }
@@ -661,6 +705,88 @@ private fun SummaryTargetInfo(
             maxLines = 3,
             overflow = TextOverflow.Ellipsis
         )
+    }
+}
+
+@Composable
+private fun BodyQuickCard(
+    weights: List<WeightRecord>,
+    bodyRecords: List<BodyRecord>,
+    onRecordWeight: () -> Unit,
+    onRecordBody: () -> Unit
+) {
+    val latestWeight = weights.lastOrNull()
+    val latestBody = bodyRecords.lastOrNull()
+    val summaryParts = buildList {
+        latestWeight?.let { add("体重 ${formatDecimal(it.weightKg)} kg") }
+        latestBody?.bodyFatPct?.let { add("体脂 ${formatDecimal(it)}%") }
+        latestBody?.waistCm?.let { add("腰围 ${formatDecimal(it)} cm") }
+    }
+    val summary = if (summaryParts.isEmpty()) {
+        "暂无记录，可记录今日数据或选择日期补记"
+    } else {
+        summaryParts.joinToString(" · ")
+    }
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = "体重与围度",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilledTonalButton(
+                    onClick = onRecordWeight,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(
+                        Icons.Rounded.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = "记录体重",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                FilledTonalButton(
+                    onClick = onRecordBody,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(
+                        Icons.Rounded.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = "记录围度",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
     }
 }
 

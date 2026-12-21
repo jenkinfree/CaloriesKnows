@@ -26,10 +26,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -417,21 +419,7 @@ fun StatsScreen(
             }
         }
         } else {
-        item { SectionLabel("饮食构成") }
-        item {
-            MealShareCard(
-                mealTotals = mealTotals,
-                totalKcal = mealTotalKcal
-            )
-        }
-        item {
-            NutrientSourceCard(
-                sources = nutrientSources,
-                periodDays = periodDays,
-                selectedTab = nutrientTab,
-                onSelectTab = { nutrientTab = it }
-            )
-        }
+        // 身体数据置顶，方便快速找到记录体重与围度的入口
         item { SectionLabel("身体数据") }
         item {
             WeightCard(
@@ -460,6 +448,21 @@ fun StatsScreen(
                     bodyDialogDate = date
                 },
                 onDeleteRecord = onDeleteBody
+            )
+        }
+        item { SectionLabel("饮食构成") }
+        item {
+            MealShareCard(
+                mealTotals = mealTotals,
+                totalKcal = mealTotalKcal
+            )
+        }
+        item {
+            NutrientSourceCard(
+                sources = nutrientSources,
+                periodDays = periodDays,
+                selectedTab = nutrientTab,
+                onSelectTab = { nutrientTab = it }
             )
         }
         item {
@@ -1111,16 +1114,29 @@ private fun WeightCard(
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f)
                 )
-                TextButton(onClick = onRecordClick) {
+                FilledTonalButton(
+                    onClick = onRecordClick,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
                     Text("记录体重")
                 }
             }
             if (latest == null) {
                 Text(
-                    text = "还没有体重记录，点击右上角记录当前体重（资料中的体重为 ${formatDecimal(currentWeightKg)} kg）",
+                    text = "还没有体重记录，可记录当前体重或选择日期补记（资料中的体重为 ${formatDecimal(currentWeightKg)} kg）",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Button(
+                    onClick = onRecordClick,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("记录体重")
+                }
             } else {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
@@ -1198,7 +1214,7 @@ private fun WeightCard(
 }
 
 @Composable
-private fun WeightDialog(
+internal fun WeightDialog(
     initialDate: String,
     originalDate: String?,
     fallbackWeight: Float,
@@ -1466,16 +1482,29 @@ private fun BodyCard(
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f)
                 )
-                TextButton(onClick = onRecordClick) {
+                FilledTonalButton(
+                    onClick = onRecordClick,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
                     Text("记录数据")
                 }
             }
             if (records.isEmpty()) {
                 Text(
-                    text = "还没有围度或体脂记录，点击右上角记录腰围、臀围、胸围与体脂率，便于观察变化趋势",
+                    text = "还没有围度或体脂记录，可记录腰围、臀围、胸围与体脂率，便于观察变化趋势",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Button(
+                    onClick = onRecordClick,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("记录围度与体脂")
+                }
             } else {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1533,7 +1562,7 @@ private fun BodyCard(
                     }
                 } else {
                     Text(
-                        text = "暂无${metric.label}记录，可点击右上角补充",
+                        text = "暂无${metric.label}记录，可点击上方按钮补充",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1606,7 +1635,7 @@ private fun BodyCard(
 }
 
 @Composable
-private fun BodyDialog(
+internal fun BodyDialog(
     initialDate: String,
     originalDate: String?,
     records: List<BodyRecord>,

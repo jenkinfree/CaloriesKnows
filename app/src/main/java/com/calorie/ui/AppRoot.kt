@@ -274,7 +274,11 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         viewModel.dismissProfileOnboarding()
                         scope.launch { pagerState.animateScrollToPage(2) }
                     },
-                    onDismissProfileOnboarding = viewModel::dismissProfileOnboarding
+                    onDismissProfileOnboarding = viewModel::dismissProfileOnboarding,
+                    weights = weights,
+                    bodyRecords = bodyRecords,
+                    onRecordWeight = viewModel::recordWeight,
+                    onRecordBody = viewModel::recordBodyMetrics
                 )
             }
         }
